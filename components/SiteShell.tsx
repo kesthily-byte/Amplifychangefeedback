@@ -1,16 +1,29 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Footer from "./Footer";
-import Navbar from "./Navbar";
+import RevealOnScroll from "./RevealOnScroll";
 import { SiteProvider } from "./SiteContext";
+
+function RouteFooter() {
+  const pathname = usePathname();
+  const hideFooter = pathname === "/projects" || pathname.startsWith("/admin");
+
+  return hideFooter ? null : (
+    <RevealOnScroll>
+      <Footer />
+    </RevealOnScroll>
+  );
+}
 
 export default function SiteShell({ children }: { children: ReactNode }) {
   return (
     <SiteProvider>
-      <Navbar />
       {children}
-      <Footer />
+      <Suspense fallback={null}>
+        <RouteFooter />
+      </Suspense>
     </SiteProvider>
   );
 }

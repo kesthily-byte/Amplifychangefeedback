@@ -6,15 +6,10 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 
-export type SiteLanguage = "en" | "dz";
-
 interface SiteContextValue {
-  language: SiteLanguage;
-  setLanguage: (language: SiteLanguage) => void;
   registerClearAction: (action: (() => void) | null) => () => void;
   quickExit: () => void;
 }
@@ -22,7 +17,6 @@ interface SiteContextValue {
 const SiteContext = createContext<SiteContextValue | null>(null);
 
 export function SiteProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<SiteLanguage>("en");
   const clearActionRef = useRef<(() => void) | null>(null);
   const lastEscapeRef = useRef<number | null>(null);
 
@@ -58,7 +52,7 @@ export function SiteProvider({ children }: { children: ReactNode }) {
 
   return (
     <SiteContext.Provider
-      value={{ language, setLanguage, registerClearAction, quickExit }}
+      value={{ registerClearAction, quickExit }}
     >
       {children}
     </SiteContext.Provider>

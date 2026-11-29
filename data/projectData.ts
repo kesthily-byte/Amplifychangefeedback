@@ -77,12 +77,15 @@ export interface Helpline {
 }
 
 export const projectOverview = {
-  name: "Youth, Choice & Equality",
-  shortName: "Youth, Choice & Equality",
-  funder: "AmplifyChange",
+  organization: "Lhak-Sam",
+  organizationDzongkha: "ལྷག་བསམ།",
+  organizationFullName: "Bhutan Network of People Living with HIV",
+  name: "AmplifyChange Strengthening Grant",
+  shortName: "Strengthening Grant",
+  funder: "AmplifyChange Strengthening Grant",
   location: "Bhutan",
   mission:
-    "Working alongside young people, women, and marginalized communities to strengthen access to respectful sexual and reproductive health and rights (SRHR) information and services, and to advance gender equality.",
+    "Lhak-Sam advances sexual and reproductive health and rights (SRHR), reduces stigma, strengthens peer support, and promotes equitable access to health information and services across Bhutan.",
 };
 
 // Demonstration figures only. Replace with formally approved grant reporting.

@@ -1,36 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Languages, Menu, ShieldAlert, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useSiteContext } from "./SiteContext";
 
 const labels = {
-  en: {
-    home: "Home",
-    activities: "Current Activities",
-    progress: "Progress & Impact",
-    gallery: "Gallery",
-    resources: "Resources & Helplines",
-    feedback: "Share Feedback",
-    quickExit: "Quick Exit",
-    menu: "Open navigation",
-    close: "Close navigation",
-    skip: "Skip to content",
-  },
-  dz: {
-    home: "གཙོ་ངོས།",
-    activities: "ད་ལྟོའི་ལས་སྣ།",
-    progress: "ཡར་རྒྱས་དང་གྲུབ་འབྲས།",
-    gallery: "པར་མཛོད།",
-    resources: "ཐོན་ཁུངས་དང་རོགས་རམ་ཨང་།",
-    feedback: "བསམ་འཆར་གནང་།",
-    quickExit: "མགྱོགས་པར་ཕྱིར་ཐོན།",
-    menu: "འགྲུལ་ལམ་ཁ་ཕྱེ།",
-    close: "འགྲུལ་ལམ་ཁ་བསྡམ།",
-    skip: "ནང་དོན་ལུ་མཆོང་།",
-  },
+  home: "Home",
+  activities: "Current Activities",
+  progress: "Progress & Impact",
+  gallery: "Gallery",
+  resources: "Resources & Helplines",
+  feedback: "Share Feedback",
+  quickExit: "Quick Exit",
+  menu: "Open navigation",
+  close: "Close navigation",
+  skip: "Skip to content",
 } as const;
 
 const links = [
@@ -43,8 +30,8 @@ const links = [
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { language, setLanguage, quickExit } = useSiteContext();
-  const t = labels[language];
+  const { quickExit } = useSiteContext();
+  const t = labels;
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -61,13 +48,23 @@ export default function Navbar() {
             <Link
               href="/"
               className="flex min-w-0 items-center gap-2 font-bold text-teal-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
-              aria-label="Youth, Choice & Equality — Home"
+              aria-label="Lhak-Sam (Bhutan Network of People Living with HIV) — Home"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-800 text-white">
-                <ShieldAlert aria-hidden="true" className="size-5" />
-              </span>
-              <span className="hidden max-w-44 truncate text-sm sm:block">
-                Youth, Choice & Equality
+              <Image
+                src="/images/lhaksam-logo.png"
+                alt=""
+                width={44}
+                height={44}
+                priority
+                className="size-11 shrink-0 rounded-full object-contain"
+              />
+              <span className="min-w-0">
+                <span className="block truncate text-sm leading-tight sm:text-base">
+                  Lhak-Sam
+                </span>
+                <span className="hidden max-w-48 truncate text-xs font-medium text-slate-600 lg:block">
+                  Bhutan Network of People Living with HIV
+                </span>
               </span>
             </Link>
 
@@ -89,7 +86,7 @@ export default function Navbar() {
               <Link
                 href="/feedback"
                 aria-current={pathname === "/feedback" ? "page" : undefined}
-                className="ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                className="ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#136B36] px-3 py-2 text-sm font-bold text-white transition hover:bg-[#0E5229] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5229]"
               >
                 {t.feedback}
                 <ArrowUpRight aria-hidden="true" className="size-4" />
@@ -97,16 +94,6 @@ export default function Navbar() {
             </nav>
 
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setLanguage(language === "en" ? "dz" : "en")}
-                aria-label="Switch language: English | རྫོང་ཁ"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 sm:px-3 sm:text-sm"
-              >
-                <Languages aria-hidden="true" className="size-4" />
-                <span className="sm:hidden">EN</span>
-                <span className="hidden sm:inline">English | རྫོང་ཁ</span>
-              </button>
               <button
                 type="button"
                 onClick={quickExit}

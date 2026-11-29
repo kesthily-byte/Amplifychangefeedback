@@ -59,7 +59,7 @@ export default function ActivitiesPage() {
           </p>
           <Link
             href="/feedback"
-            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 font-bold text-slate-950 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#2874B2] px-4 py-2.5 font-bold text-white hover:bg-[#1F5C8E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             Share feedback <ArrowRight aria-hidden="true" className="size-4" />
           </Link>

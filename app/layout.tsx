@@ -14,12 +14,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "Youth, Choice & Equality | Bhutan",
-    template: "%s | Youth, Choice & Equality",
-  },
+  title: "Lhak-Sam | Current Projects & Community Portal",
   description:
-    "Community-led sexual and reproductive health and rights and gender equality project information for Bhutan.",
+    "Lhak-Sam (Bhutan Network of People Living with HIV and AIDS) — United in solidarity and action for an HIV- and AIDS-free Bhutan by 2030.",
+  icons: {
+    icon: "/images/lhaksam-logo.png",
+    shortcut: "/images/lhaksam-logo.png",
+    apple: "/images/lhaksam-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

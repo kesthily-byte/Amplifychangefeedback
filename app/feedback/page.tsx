@@ -1,13 +1,7 @@
 "use client";
 
-// Vercel setup:
-// - Set NEXT_PUBLIC_FORM_ENDPOINT to your Formspree form endpoint (for example,
-//   https://formspree.io/f/your-form-id) in the Vercel project environment.
-// Both NEXT_PUBLIC values are included in browser code; never put secrets in them.
-// - Form data is kept in memory and sent directly to the configured email
-//   provider. Review that provider's privacy and retention policies before use.
-
 import {
+  ArrowLeft,
   CheckCircle2,
   ChevronDown,
   CircleAlert,
@@ -22,11 +16,14 @@ import {
   useEffect,
   useRef,
   useState,
+  Suspense,
   type FormEvent,
 } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSiteContext } from "@/components/SiteContext";
+import { supabase } from "@/lib/supabase";
 
-type Language = "en" | "dz";
 type Category =
   | "compliment"
   | "suggestion"
@@ -41,7 +38,6 @@ interface FormValues {
   assistance: Assistance | "";
   feedback: string;
   location: string;
-  channel: string;
   age: string;
   gender: string;
   disability: string;
@@ -58,7 +54,6 @@ interface Option {
 interface Translation {
   pageTitle: string;
   pageSubtitle: string;
-  languageButton: string;
   quickExit: string;
   privacyTitle: string;
   privacyBody: string;
@@ -83,8 +78,6 @@ interface Translation {
   locationTitle: string;
   chooseLocation: string;
   locations: Option[];
-  channelTitle: string;
-  channels: Option[];
   demographicsTitle: string;
   demographicsNote: string;
   ageTitle: string;
@@ -100,7 +93,7 @@ interface Translation {
   safeInstructionsTitle: string;
   safeInstructionsHint: string;
   validationError: string;
-  endpointError: string;
+  endpointError?: string;
   submitError: string;
   submit: string;
   submitting: string;
@@ -110,16 +103,14 @@ interface Translation {
   returnToSite: string;
 }
 
-const translations: Record<Language, Translation> = {
-  en: {
+const translations: Translation = {
     pageTitle: "Your voice matters",
     pageSubtitle:
       "Share your feedback safely. Every question is optional unless marked required.",
-    languageButton: "English | རྫོང་ཁ",
     quickExit: "Quick Exit",
     privacyTitle: "Your privacy and safety come first",
     privacyBody:
-      "This form does not ask for your name. The optional location question may identify a small community, and you may leave it blank. You may also leave contact details blank; if you choose to share them, they will be included in your message and can identify you. Your submission is sent directly to our email provider, which may process technical information such as your IP address. Please avoid names and identifying details unless you want our safeguarding team to investigate a specific incident. If someone walks up behind you, use Quick Exit at the top of the screen.",
+      "This form does not ask for your name. The optional location question may identify a small community, and you may leave it blank. You may also leave contact details blank; if you choose to share them, they will be included in your message and can identify you. Written feedback is stored in Lhak-Sam's project feedback database. If you record a voice note, it is also sent to the configured email provider. Please avoid names and identifying details unless you want Lhak-Sam's safeguarding team to investigate a specific incident. If someone walks up behind you, use Quick Exit at the top of the screen.",
     categoryTitle: "What type of feedback would you like to share today?",
     required: "Required",
     categories: [
@@ -145,7 +136,7 @@ const translations: Record<Language, Translation> = {
       "If you or someone else is in immediate danger, call Bhutan emergency services right away: 113 (Police), 112 (Ambulance), or 1010 (RENEW / Women & Children Helpline).",
     writtenTitle: "Please share your feedback, question, or concern below.",
     writtenHint:
-      "Take your time. You can write in English, Dzongkha, Tshangla, Lhotshamkha, or your preferred local language.",
+      "Take your time and share your feedback in the language that feels most comfortable to you.",
     voiceTitle:
       "Prefer to speak instead of typing? Record a short voice message here (Optional).",
     voiceHint:
@@ -184,17 +175,6 @@ const translations: Record<Language, Translation> = {
       { value: "Zhemgang", label: "Zhemgang" },
       { value: "online", label: "Online / Helpline Service" },
       { value: "general", label: "General / Other Activity" },
-      { value: "prefer_not", label: "Prefer not to say" },
-    ],
-    channelTitle: "How did you hear about this feedback form? (Optional)",
-    channels: [
-      {
-        value: "poster_qr",
-        label: "Poster / QR code at clinic or workshop",
-      },
-      { value: "peer_staff", label: "Community peer educator / staff" },
-      { value: "social_web", label: "Social media / Website" },
-      { value: "friend", label: "Friend or community member" },
       { value: "prefer_not", label: "Prefer not to say" },
     ],
     demographicsTitle: "Optional demographic information",
@@ -239,7 +219,7 @@ const translations: Record<Language, Translation> = {
     validationError:
       "Choose a feedback category and add written feedback or a voice note before submitting.",
     endpointError:
-      "Feedback submission is not configured yet. Please try again later or contact the website administrator.",
+      "Voice-note delivery is not configured. Delete the recording and share your feedback in writing, or contact the website administrator.",
     submitError:
       "Your feedback could not be sent. Please check your connection and try again.",
     submit: "Send feedback",
@@ -249,16 +229,20 @@ const translations: Record<Language, Translation> = {
       "Your message has been sent. We appreciate you taking the time to help us improve.",
     clearAndExit: "Clear & Exit",
     returnToSite: "Return to Main Website",
-  },
-  dz: {
+};
+
+/*
+  Legacy Dzongkha translations remain below for reference while translation
+  support is disabled. The feedback experience currently renders English only.
+*/
+const legacyDzongkhaTranslations: Translation = {
     pageTitle: "ཁྱོད་ཀྱི་བསམ་འཆར་གལ་ཅན་ཨིན།",
     pageSubtitle:
       "བདེ་འཇགས་ཐོག་ལས་བསམ་འཆར་བཤད་གནང་། དགོས་མཁོ་ཅན་ཟེར་མ་བཀོད་པའི་དྲི་བ་ཚུ་ག་ར་འདོད་མོས་ཨིན།",
-    languageButton: "English | རྫོང་ཁ",
     quickExit: "མགྱོགས་པར་ཕྱིར་ཐོན།",
     privacyTitle: "ཁྱོད་ཀྱི་གསང་བ་དང་བདེ་འཇགས་གལ་ཆེ།",
     privacyBody:
-      "འདི་གིས་ཁྱོད་ཀྱི་མིང་མི་འདྲི། འདོད་མོས་ས་གནས་ཀྱི་དྲི་བ་འདི་གིས་སྡེ་ཚན་ཆུང་ཀུ་ཅིག་ངོ་ཤེས་བཅུག་སྲིདཔ་ལས་ སྟོངམ་བཞག་ཆོག། འབྲེལ་བའི་གནས་ཚུལ་ཡང་སྟོངམ་བཞག་ཆོག། དེ་བྱིན་པ་ཅིན་ ཁྱོད་ཀྱི་འཕྲིན་དོན་ནང་ཚུདཔ་ལས་ ཁྱོད་ངོ་ཤེས་ཚུགས། བསམ་འཆར་འདི་ང་བཅས་ཀྱི་གློག་འཕྲིན་ཞབས་ཏོག་ལུ་ཐད་ཀར་བཏངམ་ཨིནམ་ལས་ དེ་གིས་ IP ཁ་བྱང་བཟུམ་གྱི་འཕྲུལ་རིག་གནས་ཚུལ་ལེན་སྲིད། སྲུང་སྐྱོབ་སྡེ་ཚན་གྱིས་གནད་དོན་ངེས་བཟུང་ཅིག་ཞིབ་དཔྱད་འབད་དགོ་ན་མ་གཏོགས་ མིང་དང་ཁྱོད་ངོ་ཤེས་བཅུག་པའི་གནས་ཚུལ་ཚུ་མ་བྲི། མི་ཅིག་ཁྱོད་ཀྱི་རྒྱབ་ཁར་འོང་པ་ཅིན་ གསལ་གཞིའི་མགོ་ལུ་ཡོད་པའི་མགྱོགས་པར་ཕྱིར་ཐོན་ལག་ལེན་འཐབ།",
+      "འདི་གིས་ཁྱོད་ཀྱི་མིང་མི་འདྲི། འདོད་མོས་ས་གནས་ཀྱི་དྲི་བ་འདི་གིས་སྡེ་ཚན་ཆུང་ཀུ་ཅིག་ངོ་ཤེས་བཅུག་སྲིདཔ་ལས་ སྟོངམ་བཞག་ཆོག། འབྲེལ་བའི་གནས་ཚུལ་ཡང་སྟོངམ་བཞག་ཆོག། དེ་བྱིན་པ་ཅིན་ ཁྱོད་ཀྱི་འཕྲིན་དོན་ནང་ཚུདཔ་ལས་ ཁྱོད་ངོ་ཤེས་ཚུགས། བསམ་འཆར་འདི་ང་བཅས་ཀྱི་གློག་འཕྲིན་ཞབས་ཏོག་ལུ་ཐད་ཀར་བཏངམ་ཨིནམ་ལས་ དེ་གིས་ IP ཁ་བྱང་བཟུམ་གྱི་འཕྲུལ་རིག་གནས་ཚུལ་ལེན་སྲིད། Lhak-Sam གི་སྲུང་སྐྱོབ་སྡེ་ཚན་གྱིས་གནད་དོན་ངེས་བཟུང་ཅིག་ཞིབ་དཔྱད་འབད་དགོ་ན་མ་གཏོགས་ མིང་དང་ཁྱོད་ངོ་ཤེས་བཅུག་པའི་གནས་ཚུལ་ཚུ་མ་བྲི། མི་ཅིག་ཁྱོད་ཀྱི་རྒྱབ་ཁར་འོང་པ་ཅིན་ གསལ་གཞིའི་མགོ་ལུ་ཡོད་པའི་མགྱོགས་པར་ཕྱིར་ཐོན་ལག་ལེན་འཐབ།",
     categoryTitle:
       "ད་རིས་ ཁྱོད་ཀྱིས་ བསམ་འཆར་ག་ཅི་བཟུམ་ཅིག་ བཤད་ནི་ཨིན་ན?",
     required: "དགོས་མཁོ་ཅན།",
@@ -323,14 +307,6 @@ const translations: Record<Language, Translation> = {
       { value: "general", label: "སྤྱིར་བཏང་ / ལས་སྣ་གཞན།" },
       { value: "prefer_not", label: "བཤད་མ་དགོ་པས།" },
     ],
-    channelTitle: "བསམ་འཆར་འདི་ག་ཏེ་ལས་གོ་བྱུང་ཡི? (འདོད་མོས།)",
-    channels: [
-      { value: "poster_qr", label: "སྨན་ཁང་ / ལས་རིམ་གྱི་འགྲེམས་ཤོག་ / QR ཨང་།" },
-      { value: "peer_staff", label: "སྡེ་ཚན་གྱི་གྲོགས་རམ་པ་ / ལས་བྱེདཔ།" },
-      { value: "social_web", label: "སྤྱི་ཚོགས་བརྡ་ལམ་ / ཝེབ་ས་ཁོངས།" },
-      { value: "friend", label: "ཆ་རོགས་ ཡང་ན་སྡེ་ཚན་གྱི་འཐུས་མི།" },
-      { value: "prefer_not", label: "བཤད་མ་དགོ་པས།" },
-    ],
     demographicsTitle: "འདོད་མོས་མི་རིགས་གནས་ཚུལ།",
     demographicsNote:
       "དྲི་བ་ ༤ འདི་ཚུ་ག་ར་འདོད་མོས་ཨིན། ཞབས་ཏོག་ཚུ་མི་ག་ར་ལུ་འདྲ་མཉམ་ཐོབ་ནི་ལུ་རོགས་རམ་འབདཝ་ཨིན།",
@@ -372,8 +348,6 @@ const translations: Record<Language, Translation> = {
       "དཔེར་ན་ “དགོང་མོ་ ༥ ལས་ཝ་ཊཱསི་ཨེཔ་གཏང་” ཡང་ན་ “སྐད་འཕྲིན་མ་བཞག”།",
     validationError:
       "བསམ་འཆར་གྱི་དབྱེ་ཁག་གདམ་ཁ་རྐྱབ་སྟེ་ ཡིག་ཐོག་བསམ་འཆར་ཡང་ན་སྐད་ཀྱི་བརྡ་འཕྲིན་བྱིན་དགོ།",
-    endpointError:
-      "བསམ་འཆར་བཏང་ནི་ད་ལྟོ་བཟོ་སྒྲིག་མ་འབད་བས། ཤུལ་ལས་སླར་ཚོད་ལྟ་འབད་ཡང་ན་ཝེབ་ས་ཁོངས་ཀྱི་འགན་འཛིན་པ་ལུ་འབྲེལ་བ་འཐབ།",
     submitError:
       "ཁྱོད་ཀྱི་བསམ་འཆར་བཏང་མ་ཚུགས། ཨིན་ཊར་ནེཊ་འབྲེལ་ལམ་བརྟག་ཞིབ་འབད་དེ་སླར་ཚོད་ལྟ་འབད།",
     submit: "བསམ་འཆར་གཏང་།",
@@ -383,15 +357,14 @@ const translations: Record<Language, Translation> = {
       "ཁྱོད་ཀྱི་འཕྲིན་དོན་བཏང་ཚར་ཡི། ཡར་རྒྱས་གཏང་ནི་ལུ་དུས་ཚོད་བཏོན་གནང་མི་ལུ་བཀྲིན་ཆེ།",
     clearAndExit: "གཙང་སེལ་འབད་དེ་ཕྱིར་ཐོན།",
     returnToSite: "ཝེབ་ས་ཁོངས་གཙོ་བོ་ལུ་ལོག།",
-  },
 };
+void legacyDzongkhaTranslations;
 
 const initialFormValues: FormValues = {
   category: "",
   assistance: "",
   feedback: "",
   location: "",
-  channel: "",
   age: "",
   gender: "",
   disability: "",
@@ -408,8 +381,10 @@ function formatTime(seconds: number): string {
   return `${minutes}:${remainder}`;
 }
 
-export default function Home() {
-  const { language, registerClearAction } = useSiteContext();
+function FeedbackForm() {
+  const { registerClearAction } = useSiteContext();
+  const searchParams = useSearchParams();
+  const projectSlug = searchParams.get("project") ?? "";
   const [values, setValues] = useState<FormValues>(initialFormValues);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -420,6 +395,7 @@ export default function Home() {
     useState<SubmissionError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submissionNotice, setSubmissionNotice] = useState("");
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -430,7 +406,7 @@ export default function Home() {
   const submissionControllerRef = useRef<AbortController | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const confirmationRef = useRef<HTMLHeadingElement>(null);
-  const t = translations[language];
+  const t = translations;
 
   const updateValue = useCallback(
     <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
@@ -482,6 +458,7 @@ export default function Home() {
     setRecordingSeconds(0);
     setMicrophoneError(false);
     setSubmissionError(null);
+    setSubmissionNotice("");
     setIsSubmitting(false);
   }, [clearRecordingTimer, revokeAudioUrl, stopTracks]);
 
@@ -604,9 +581,8 @@ export default function Home() {
       setSubmissionError("validation");
       return;
     }
-
     const endpoint = process.env.NEXT_PUBLIC_FORM_ENDPOINT;
-    if (!endpoint) {
+    if (audioBlob && !endpoint) {
       setSubmissionError("endpoint");
       return;
     }
@@ -615,29 +591,59 @@ export default function Home() {
     const controller = new AbortController();
     submissionControllerRef.current = controller;
     try {
-      const formData = new FormData(formRef.current ?? undefined);
-      formData.set(
-        "_subject",
-        values.category === "safeguarding"
-          ? "[URGENT SAFEGUARDING] New Anonymous Feedback"
-          : "[AmplifyChange Feedback] New Submission",
-      );
-      if (audioBlob) {
+      const { error: insertError } = await supabase.from("feedback").insert({
+        project_slug: projectSlug || null,
+        category: values.category,
+        assistance: values.assistance || null,
+        feedback: values.feedback.trim() || null,
+        location: values.location || null,
+        age: values.age || null,
+        gender: values.gender || null,
+        disability: values.disability || null,
+        community: values.community || null,
+        contact: values.contact.trim() || null,
+        safe_instructions: values.safeInstructions.trim() || null,
+      }).abortSignal(controller.signal);
+      if (insertError) throw insertError;
+
+      let voiceDeliveryFailed = false;
+      if (audioBlob && endpoint) {
+        const formData = new FormData(formRef.current ?? undefined);
+        formData.set(
+          "_subject",
+          values.category === "safeguarding"
+            ? "[URGENT SAFEGUARDING - Lhak-Sam]"
+            : "[Lhak-Sam | AmplifyChange Feedback] New Submission",
+        );
         formData.set("voice_note", audioBlob, "voice_note.webm");
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body: formData,
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error("Voice-note endpoint rejected submission");
+        } catch (deliveryError) {
+          if (controller.signal.aborted) return;
+          console.error("Voice-note delivery failed after feedback was saved", deliveryError);
+          voiceDeliveryFailed = true;
+        }
       }
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: formData,
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("Feedback endpoint rejected submission");
 
       submissionControllerRef.current = null;
       clearFormState();
       setSubmitted(true);
-    } catch {
-      if (!controller.signal.aborted) setSubmissionError("submit");
+      if (voiceDeliveryFailed) {
+        setSubmissionNotice(
+          "Your written feedback was saved, but the voice note could not be delivered. Please contact the website administrator if the recording is important.",
+        );
+      }
+    } catch (submitError) {
+      if (!controller.signal.aborted) {
+        console.error("Feedback submission failed", submitError);
+        setSubmissionError("submit");
+      }
     } finally {
       if (submissionControllerRef.current === controller) {
         submissionControllerRef.current = null;
@@ -649,10 +655,10 @@ export default function Home() {
   const errorMessage =
     submissionError === "validation"
       ? t.validationError
-      : submissionError === "endpoint"
-        ? t.endpointError
-        : submissionError === "submit"
-          ? t.submitError
+      : submissionError === "submit"
+        ? t.submitError
+        : submissionError === "endpoint"
+          ? t.endpointError
           : null;
 
   const renderRadioOptions = (
@@ -691,7 +697,7 @@ export default function Home() {
   return (
     <main
       id="main-content"
-      lang={language === "dz" ? "dz" : "en"}
+      lang="en"
       className="min-h-screen bg-slate-50 px-3 pb-8 text-slate-900 leading-relaxed sm:px-5 sm:pb-12"
     >
       <div className="mx-auto max-w-2xl">
@@ -706,11 +712,20 @@ export default function Home() {
                 {t.pageTitle}
               </h1>
               <p className="mt-2 text-base text-slate-600">{t.pageSubtitle}</p>
+              {projectSlug && (
+                <Link
+                  href={`/projects/${encodeURIComponent(projectSlug)}`}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-bold text-teal-800 underline decoration-teal-300 underline-offset-4 hover:text-teal-950 focus-visible:outline-2 focus-visible:outline-teal-700"
+                >
+                  <ArrowLeft aria-hidden="true" className="size-4" />
+                  Back to Project
+                </Link>
+              )}
             </header>
 
             <aside
               aria-labelledby="privacy-title"
-              className="mb-5 rounded-2xl border border-sky-300 bg-sky-50 p-5 text-sky-950 shadow-sm sm:p-6"
+              className="mb-5 rounded-2xl border border-[#2874B2] bg-[#F0F7FC] p-5 text-slate-950 shadow-sm sm:p-6"
             >
               <h2
                 id="privacy-title"
@@ -729,6 +744,7 @@ export default function Home() {
               className="space-y-5"
               aria-busy={isSubmitting}
             >
+              <input type="hidden" name="project_slug" value={projectSlug} />
               <section className={sectionClass}>
                 <fieldset
                   aria-required="true"
@@ -742,7 +758,7 @@ export default function Home() {
                   <legend className={labelClass}>
                     <span className="mr-2 text-teal-700">02</span>
                     {t.categoryTitle}
-                    <span className="ml-2 text-xs font-medium uppercase tracking-wide text-red-700">
+                    <span className="ml-2 text-xs font-medium uppercase tracking-wide text-[#1F5C8E]">
                       {t.required}
                     </span>
                   </legend>
@@ -757,7 +773,7 @@ export default function Home() {
                             urgent
                               ? selected
                                 ? "border-red-600 bg-red-50 text-red-950 ring-red-600/15"
-                                : "border-amber-300 bg-amber-50/60 text-slate-800 hover:border-red-400 focus-within:ring-red-600/15"
+                                : "border-red-300 bg-red-50 text-slate-800 hover:border-red-500 focus-within:ring-red-600/15"
                               : selected
                                 ? "border-teal-600 bg-teal-50 text-teal-950 ring-teal-600/15"
                                 : "border-slate-200 bg-white text-slate-700 hover:border-teal-400 focus-within:ring-teal-600/15"
@@ -778,13 +794,13 @@ export default function Home() {
                           {urgent && (
                             <CircleAlert
                               aria-hidden="true"
-                              className={`mt-0.5 size-5 shrink-0 ${selected ? "text-red-700" : "text-amber-700"}`}
+                              className={`mt-0.5 size-5 shrink-0 ${selected ? "text-red-700" : "text-[#2874B2]"}`}
                             />
                           )}
                           <span className="font-medium">{category.label}</span>
                           {index === 4 && (
                             <span className="sr-only">
-                              {language === "en" ? "Urgent category" : "འཕྲལ་མཁོའི་དབྱེ་ཁག"}
+                              Urgent category
                             </span>
                           )}
                         </label>
@@ -838,10 +854,10 @@ export default function Home() {
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-4">
                   {isRecording ? (
                     <>
-                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-red-700">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800">
                         <span
                           aria-hidden="true"
-                          className="size-2.5 animate-pulse rounded-full bg-red-600 motion-reduce:animate-none"
+                          className="size-2.5 animate-pulse rounded-full bg-teal-700 motion-reduce:animate-none"
                         />
                         {t.recording}
                       </span>
@@ -895,7 +911,7 @@ export default function Home() {
                     </>
                   )}
                   {microphoneError && (
-                    <p role="alert" className="w-full text-sm leading-relaxed text-red-800">
+                    <p role="alert" className="w-full text-sm leading-relaxed text-[#1F5C8E]">
                       {t.micError}
                     </p>
                   )}
@@ -905,9 +921,7 @@ export default function Home() {
               <section className={sectionClass}>
                 <h2 className="text-base font-bold text-slate-900">
                   <span className="mr-2 text-teal-700">05</span>
-                  {language === "en"
-                    ? "Service, activity and outreach"
-                    : "ཞབས་ཏོག་ ལས་སྣ་ དང་བསྐྱེད་སྤེལ།"}
+                  Service, activity and outreach
                 </h2>
                 <div className="mt-5">
                   <label htmlFor="location" className={labelClass}>
@@ -934,12 +948,6 @@ export default function Home() {
                     />
                   </div>
                 </div>
-                <fieldset className="mt-5">
-                  <legend className={labelClass}>{t.channelTitle}</legend>
-                  {renderRadioOptions("channel", t.channels, values.channel, (value) =>
-                    updateValue("channel", value)
-                  )}
-                </fieldset>
               </section>
 
               <section className={sectionClass}>
@@ -983,9 +991,7 @@ export default function Home() {
               <section className={sectionClass}>
                 <h2 className="text-base font-bold text-slate-900">
                   <span className="mr-2 text-teal-700">07</span>
-                  {language === "en"
-                    ? "Optional follow-up"
-                    : "འདོད་མོས་རྗེས་སྙོག།"}
+                  Optional follow-up
                 </h2>
                 <label htmlFor="contact" className={`${labelClass} mt-4`}>
                   {t.contactTitle}
@@ -1037,7 +1043,7 @@ export default function Home() {
                   id="form-error"
                   role="alert"
                   aria-live="assertive"
-                  className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-medium leading-relaxed text-red-900"
+                  className="rounded-xl border border-[#2874B2] bg-[#F0F7FC] p-4 text-sm font-medium leading-relaxed text-[#1F5C8E]"
                 >
                   <span className="flex items-start gap-2">
                     <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
@@ -1049,7 +1055,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={isSubmitting || isRecording}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-900 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#136B36] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#0E5229] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5229] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send aria-hidden="true" className="size-4" />
                 {isSubmitting ? t.submitting : t.submit}
@@ -1070,6 +1076,11 @@ export default function Home() {
               {t.confirmationTitle}
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-slate-600">{t.confirmationBody}</p>
+            {submissionNotice && (
+              <p role="status" className="mx-auto mt-4 max-w-lg rounded-xl border border-amber-300 bg-amber-50 p-4 text-left text-sm text-amber-950">
+                {submissionNotice}
+              </p>
+            )}
             <button
               type="button"
               onClick={quickExit}
@@ -1082,5 +1093,19 @@ export default function Home() {
 
       </div>
     </main>
+  );
+}
+
+export default function FeedbackPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="grid min-h-[60vh] place-items-center bg-slate-50 px-4">
+          <p className="text-sm font-medium text-slate-600">Loading feedback form…</p>
+        </main>
+      }
+    >
+      <FeedbackForm />
+    </Suspense>
   );
 }
