@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import AcrossBhutanSection from "@/components/AcrossBhutanSection";
+import dynamic from "next/dynamic";
 import ImpactStatsCard from "@/components/ImpactStatsCard";
 import RevealOnScroll from "@/components/RevealOnScroll";
 import {
@@ -31,6 +31,29 @@ import {
   type ProjectGalleryItem,
   type ProjectReport,
 } from "@/lib/supabase";
+
+export const revalidate = 3600;
+
+const AcrossBhutanSection = dynamic(
+  () => import("@/components/AcrossBhutanSection"),
+  {
+    loading: () => (
+      <div
+        aria-label="Loading Bhutan map"
+        className="h-[520px] max-w-5xl animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100"
+      />
+    ),
+  },
+);
+
+export async function generateStaticParams() {
+  const { data } = await supabase
+    .from("projects")
+    .select("slug")
+    .order("display_order", { ascending: true });
+
+  return (data ?? []).map((project) => ({ slug: project.slug }));
+}
 
 function displayDate(value: string) {
   if (!value) return "To be confirmed";
@@ -69,11 +92,19 @@ async function ProjectDetailContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { data: projectData, error: projectError } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("slug", slug)
-    .maybeSingle();
+  const [projectResult, projectListResult] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .eq("slug", slug)
+      .maybeSingle(),
+    supabase
+      .from("projects")
+      .select("id, slug, title, display_order")
+      .order("display_order", { ascending: true }),
+  ]);
+  const projectData = projectResult.data;
+  const projectError = projectResult.error;
 
   if (!projectData && !projectError) notFound();
 
@@ -94,11 +125,7 @@ async function ProjectDetailContent({
   }
 
   const project = projectData as Project;
-  const [projectListResult, galleryResult, reportsResult] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, slug, title, display_order")
-      .order("display_order", { ascending: true }),
+  const [galleryResult, reportsResult] = await Promise.all([
     supabase
       .from("project_gallery")
       .select("*")
@@ -134,7 +161,6 @@ async function ProjectDetailContent({
             alt=""
             fill
             priority
-            unoptimized
             sizes="100vw"
             className="-z-20 object-cover"
           />
@@ -211,7 +237,7 @@ async function ProjectDetailContent({
                 alt={project.donor_name || "Project donor"}
                 width={150}
                 height={36}
-                unoptimized
+                sizes="150px"
                 className="mt-2.5 h-9 max-w-[150px] object-contain"
               />
             )}
@@ -364,7 +390,7 @@ async function ProjectDetailContent({
                   <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     {activity.image_url ? (
                       <div className="relative aspect-[16/9] bg-slate-100">
-                        <Image src={activity.image_url} alt="" fill unoptimized sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
+                        <Image src={activity.image_url} alt="" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
                       </div>
                     ) : (
                       <div className="h-2 bg-gradient-to-r from-teal-800 to-rose-600" />

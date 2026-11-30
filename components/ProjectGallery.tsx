@@ -92,7 +92,6 @@ export default function ProjectGallery({
                     src={item.image_url}
                     alt={item.caption || "Activity photo"}
                     fill
-                    unoptimized
                     sizes="(max-width: 768px) 100vw, 33vw"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
@@ -162,7 +161,6 @@ export default function ProjectGallery({
                 src={activeItem.image_url}
                 alt={activeItem.caption || "Activity photo"}
                 fill
-                unoptimized
                 sizes="(max-width: 768px) 85vw, 896px"
                 className="rounded-xl object-contain"
               />
@@ -207,7 +205,6 @@ export default function ProjectGallery({
                     src={item.image_url}
                     alt=""
                     fill
-                    unoptimized
                     sizes="64px"
                     className="object-cover"
                   />

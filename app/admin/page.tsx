@@ -60,6 +60,7 @@ async function uploadFile(bucket: string, file: File, projectId: string) {
   const path = `${projectId}/${crypto.randomUUID()}${extension ? `.${extension}` : ""}`;
   const { error } = await supabase.storage.from(bucket).upload(path, file, {
     contentType: file.type || undefined,
+    cacheControl: "31536000",
     upsert: false,
   });
   if (error) throw error;
@@ -825,7 +826,7 @@ export default function AdminPage() {
                       <div key={key} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <p className="text-sm font-semibold text-slate-800">{label}</p>
                         {project[key] ? (
-                          <Image src={project[key] ?? ""} alt={`${label} preview`} width={640} height={320} unoptimized className="mt-3 h-40 w-full rounded-xl border border-slate-200 bg-white object-contain" />
+                          <Image src={project[key] ?? ""} alt={`${label} preview`} width={640} height={320} sizes="(max-width: 1024px) 100vw, 640px" className="mt-3 h-40 w-full rounded-xl border border-slate-200 bg-white object-contain" />
                         ) : (
                           <div className="mt-3 grid h-40 place-items-center rounded-xl border border-dashed border-slate-300 bg-white text-sm text-slate-400">No image uploaded</div>
                         )}
@@ -1164,7 +1165,7 @@ export default function AdminPage() {
                             </Field>
                           </div>
                           <div className="mt-4 flex flex-wrap items-center gap-4">
-                            {activity.image_url && <Image src={activity.image_url} alt={`${activity.title || "Activity"} preview`} width={80} height={80} unoptimized className="size-20 rounded-xl border border-slate-200 bg-white object-cover" />}
+                            {activity.image_url && <Image src={activity.image_url} alt={`${activity.title || "Activity"} preview`} width={80} height={80} sizes="80px" className="size-20 rounded-xl border border-slate-200 bg-white object-cover" />}
                             <label className={`${buttonClass} cursor-pointer border border-slate-300 bg-white text-slate-800 hover:bg-slate-100`}>
                               <ImagePlus aria-hidden="true" className="size-4" />
                               {activity.image_url ? "Replace image" : "Upload image"}
@@ -1247,7 +1248,7 @@ export default function AdminPage() {
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {gallery.map((item) => (
                           <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                            <Image src={item.image_url} alt={item.caption || "Project activity"} width={720} height={384} unoptimized className="h-48 w-full bg-slate-100 object-cover" />
+                            <Image src={item.image_url} alt={item.caption || "Project activity"} width={720} height={384} sizes="(max-width: 768px) 100vw, 720px" className="h-48 w-full bg-slate-100 object-cover" />
                             <div className="flex items-start justify-between gap-3 p-4">
                               <div className="min-w-0">
                                 <p className="line-clamp-2 text-sm font-semibold text-slate-900">{item.caption || "Activity photo"}</p>
