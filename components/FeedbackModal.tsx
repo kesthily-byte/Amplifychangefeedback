@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { notifyFeedbackByEmail } from "@/lib/feedback-notification-client";
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -509,15 +510,9 @@ export default function FeedbackModal({
     const backupSubmission = supabase.from("feedback").insert({
       project_slug: projectSlug || null,
       category: values.category,
-      assistance: values.assistance || null,
       feedback: values.feedback.trim() || null,
-      location: values.location || null,
-      age: values.age || null,
-      gender: values.gender || null,
-      disability: values.disability || null,
-      community: values.community || null,
+      dzongkhag: values.location || null,
       contact: values.contact.trim() || null,
-      safe_instructions: values.safeInstructions.trim() || null,
       voice_note_url: voiceNoteUrl,
     });
 
@@ -527,6 +522,14 @@ export default function FeedbackModal({
         controller.signal,
       );
       if (insertError) throw insertError;
+      notifyFeedbackByEmail({
+        project_slug: projectSlug || null,
+        category: values.category,
+        feedback: values.feedback.trim() || null,
+        dzongkhag: values.location || null,
+        contact: values.contact.trim() || null,
+        voice_note_url: voiceNoteUrl,
+      });
     } catch (backupError) {
       if (!controller.signal.aborted) {
         console.error(

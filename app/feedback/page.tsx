@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSiteContext } from "@/components/SiteContext";
+import { notifyFeedbackByEmail } from "@/lib/feedback-notification-client";
 import { supabase } from "@/lib/supabase";
 
 type Category =
@@ -594,17 +595,21 @@ function FeedbackForm() {
       const { error: insertError } = await supabase.from("feedback").insert({
         project_slug: projectSlug || null,
         category: values.category,
-        assistance: values.assistance || null,
         feedback: values.feedback.trim() || null,
-        location: values.location || null,
-        age: values.age || null,
-        gender: values.gender || null,
-        disability: values.disability || null,
-        community: values.community || null,
+        dzongkhag: values.location || null,
         contact: values.contact.trim() || null,
-        safe_instructions: values.safeInstructions.trim() || null,
+        voice_note_url: null,
       }).abortSignal(controller.signal);
       if (insertError) throw insertError;
+
+      notifyFeedbackByEmail({
+        project_slug: projectSlug || null,
+        category: values.category,
+        feedback: values.feedback.trim() || null,
+        dzongkhag: values.location || null,
+        contact: values.contact.trim() || null,
+        voice_note_url: null,
+      });
 
       let voiceDeliveryFailed = false;
       if (audioBlob && endpoint) {
