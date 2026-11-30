@@ -12,7 +12,7 @@ function RouteFooter() {
 
   return hideFooter ? null : (
     <RevealOnScroll>
-      <Footer />
+      <Footer projectPage={pathname.startsWith("/projects/")} />
     </RevealOnScroll>
   );
 }

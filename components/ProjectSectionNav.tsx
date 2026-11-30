@@ -91,10 +91,10 @@ export default function ProjectSectionNav() {
       aria-label="Project sections"
       className="sticky top-0 z-30 mt-6 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link
           href="/projects"
-          className="shrink-0 whitespace-nowrap py-3.5 text-xs font-bold text-slate-500 hover:text-slate-900"
+          className="hidden shrink-0 whitespace-nowrap py-3.5 text-xs font-bold text-slate-500 hover:text-slate-900 md:block"
         >
           ← All Projects
         </Link>
@@ -126,7 +126,12 @@ export default function ProjectSectionNav() {
             ? "Link copied"
             : shareStatus === "error"
               ? "Copy failed"
-              : "Share Profile"}
+              : (
+                <>
+                  <span className="sm:hidden">Share</span>
+                  <span className="hidden sm:inline">Share Profile</span>
+                </>
+              )}
         </button>
         <span aria-live="polite" className="sr-only">
           {shareStatus === "copied"

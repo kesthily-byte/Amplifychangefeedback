@@ -78,7 +78,7 @@ export default function ProjectGallery({
             Activity pictures could not be loaded.
           </p>
         ) : items.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
             {items.slice(0, 3).map((item, index) => (
               <button
                 key={item.id}
@@ -97,8 +97,8 @@ export default function ProjectGallery({
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="flex items-start justify-between gap-3 p-4">
-                  <p className="line-clamp-1 text-sm font-bold text-slate-900">
+                <div className="flex items-start justify-between gap-2 p-3 md:gap-3 md:p-4">
+                  <p className="line-clamp-1 text-sm font-bold capitalize text-slate-900">
                     {item.caption || "Field Activity"}
                   </p>
                   <span className="shrink-0 text-xs font-medium text-slate-400">

@@ -58,14 +58,16 @@ export default function ImpactStatsCard({
           </div>
         )}
       </div>
-      <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col lg:space-y-2">
         {visibleStats.map((stat, index) => (
           <article
             key={`${impactStartIndex + index}-${stat.label}`}
-            className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white/75 px-3.5 py-2"
+            className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-3 py-2.5 lg:w-full lg:px-3.5 lg:py-2"
           >
-            <p className="text-xs font-semibold text-slate-700">{stat.label}</p>
-            <p className="text-xl font-extrabold text-rose-600">{stat.value}</p>
+            <p className="text-[11px] font-semibold leading-tight text-slate-700 lg:text-xs">
+              {stat.label === "Refferals" ? "Referrals" : stat.label}
+            </p>
+            <p className="shrink-0 text-lg font-extrabold text-rose-600 lg:text-xl">{stat.value}</p>
           </article>
         ))}
       </div>

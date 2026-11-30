@@ -110,8 +110,8 @@ export default function AcrossBhutanSection({
           Across Bhutan
         </h2>
         <p className="text-sm text-slate-500">
-          Highlighted areas show the project&apos;s active Dzongkhags. Hover or
-          click to inspect.
+          Highlighted areas show the project&apos;s active Dzongkhags. Tap or
+          click a Dzongkhag to inspect.
         </p>
       </div>
 

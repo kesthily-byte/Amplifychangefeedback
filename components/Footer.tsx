@@ -15,9 +15,17 @@ const quickLinks = [
   },
 ];
 
-export default function Footer() {
+export default function Footer({
+  projectPage = false,
+}: {
+  projectPage?: boolean;
+}) {
   return (
-    <footer className="border-t border-teal-900/20 bg-teal-950 text-teal-50">
+    <footer
+      className={`border-t border-teal-900/20 bg-teal-950 text-teal-50 ${
+        projectPage ? "pb-24" : ""
+      }`}
+    >
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-3 lg:px-8">
         <div>
           <div className="flex items-center gap-3">

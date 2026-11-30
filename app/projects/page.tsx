@@ -61,7 +61,7 @@ export default function ProjectsPage() {
       <LhaksamSplash onFinish={handleIntroFinish} />
       <RevealOnScroll>
       <header
-        className={`relative overflow-hidden bg-white px-6 py-10 text-center transition-all duration-700 ease-out ${
+        className={`relative overflow-hidden bg-white px-4 pb-4 pt-6 text-center transition-all duration-700 ease-out sm:px-6 sm:pb-6 sm:pt-8 ${
           introFinished ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         }`}
       >
@@ -84,7 +84,7 @@ export default function ProjectsPage() {
             alt="Lhak-Sam"
             width={240}
             height={96}
-            className="mx-auto mb-3 h-24 w-auto"
+            className="mx-auto mb-2 h-16 w-auto sm:mb-3 sm:h-24"
           />
           <p className="text-lg font-bold text-slate-900 sm:text-xl">
             Lhak-Sam{" "}
@@ -92,10 +92,10 @@ export default function ProjectsPage() {
               (Bhutan Network of People Living with HIV and AIDS)
             </span>
           </p>
-          <p className="mt-1 mb-6 text-sm italic text-slate-600 sm:text-base">
+          <p className="mt-1 mb-4 text-sm italic text-slate-600 sm:mb-6 sm:text-base">
             United in solidarity and action for an HIV- and AIDS-free Bhutan by 2030.
           </p>
-          <h1 className="font-serif text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="font-serif text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
             Current Projects
           </h1>
         </div>
@@ -130,16 +130,18 @@ export default function ProjectsPage() {
                 aria-live="polite"
               >
                 {visibleProjects.map((project, index) => (
-                  <article
+                  <Link
                     key={project.id}
-                    className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-700 ease-out hover:shadow-md ${
+                    href={`/projects/${encodeURIComponent(project.slug)}`}
+                    prefetch={true}
+                    className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-700 ease-out hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3b24] ${
                       revealCards
                         ? "translate-y-0 opacity-100"
                         : "translate-y-4 opacity-0"
                     }`}
                     style={{ transitionDelay: `${(index + 1) * 100}ms` }}
                   >
-                    <div className="relative h-48 bg-[#0b3b24]">
+                    <div className="relative h-40 bg-[#0b3b24] sm:h-48">
                       {project.cover_image_url && (
                         <Image
                           src={project.cover_image_url}
@@ -154,7 +156,7 @@ export default function ProjectsPage() {
                         {project.current_stage}
                       </span>
                     </div>
-                    <div className="flex flex-1 flex-col justify-between p-5">
+                    <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
                         <h2 className="mb-1.5 text-lg font-bold text-slate-900">
                           {project.title}
@@ -202,15 +204,14 @@ export default function ProjectsPage() {
                             </span>
                           )}
                         </div>
-                        <Link
-                          href={`/projects/${encodeURIComponent(project.slug)}`}
+                        <span
                           className="whitespace-nowrap rounded-full border border-slate-200/80 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-[#0b3b24] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3b24]"
                         >
                           View Project Details
-                        </Link>
+                        </span>
                       </div>
                     </div>
-                  </article>
+                  </Link>
                 ))}
               </div>
               </RevealOnScroll>
@@ -222,7 +223,7 @@ export default function ProjectsPage() {
                     onClick={() => slide(-1)}
                     disabled={startIndex === 0 || isSliding}
                     aria-label="Show previous projects"
-                    className="absolute -left-4 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-emerald-950 shadow-md transition hover:bg-emerald-50 disabled:pointer-events-none disabled:opacity-0 sm:-left-5"
+                    className="absolute -left-4 top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-emerald-950 shadow-md transition hover:bg-emerald-50 disabled:pointer-events-none disabled:opacity-0 md:flex sm:-left-5"
                   >
                     <ChevronLeft aria-hidden="true" className="size-5" />
                   </button>
@@ -231,7 +232,7 @@ export default function ProjectsPage() {
                     onClick={() => slide(1)}
                     disabled={startIndex >= projects.length - 4 || isSliding}
                     aria-label="Show more projects"
-                    className="absolute -right-4 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-emerald-950 shadow-md transition hover:bg-emerald-50 disabled:pointer-events-none disabled:opacity-0 sm:-right-5"
+                    className="absolute -right-4 top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-emerald-950 shadow-md transition hover:bg-emerald-50 disabled:pointer-events-none disabled:opacity-0 md:flex sm:-right-5"
                   >
                     <ChevronRight aria-hidden="true" className="size-5" />
                   </button>

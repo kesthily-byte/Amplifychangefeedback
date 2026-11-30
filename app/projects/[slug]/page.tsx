@@ -22,7 +22,9 @@ import {
   FeedbackModalTrigger,
 } from "@/components/FeedbackModal";
 import ProjectGallery from "@/components/ProjectGallery";
+import ProjectLoadingScreen from "@/components/ProjectLoadingScreen";
 import ProjectSectionNav from "@/components/ProjectSectionNav";
+import ProjectProfileTabs from "@/components/ProjectProfileTabs";
 import {
   supabase,
   type Project,
@@ -123,45 +125,7 @@ async function ProjectDetailContent({
       recipientEmail={project.officer_email}
     >
       <main id="main-content" className="min-h-screen bg-slate-50 pb-24">
-      <nav
-        aria-label="Project navigation"
-        className="border-b border-slate-200 bg-white"
-      >
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Link
-              href="/projects"
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-teal-700"
-            >
-              <ArrowLeft aria-hidden="true" className="size-4" />
-              All Projects
-            </Link>
-            <span className="hidden h-6 w-px bg-slate-200 sm:block" />
-            <div className="flex min-w-0 gap-1.5 overflow-x-auto py-1">
-              {projectList.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/projects/${encodeURIComponent(item.slug)}`}
-                  aria-current={item.slug === project.slug ? "page" : undefined}
-                  className={`max-w-56 shrink-0 truncate rounded-full px-3 py-2 text-xs font-semibold transition ${
-                    item.slug === project.slug
-                      ? "bg-teal-950 text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-900"
-                  }`}
-                >
-                  {item.title || "Untitled project"}
-                </Link>
-              ))}
-            </div>
-          </div>
-          <FeedbackModalTrigger
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
-          >
-            <MessageCircleHeart aria-hidden="true" className="size-4" />
-            Community Feedback
-          </FeedbackModalTrigger>
-        </div>
-      </nav>
+      <ProjectProfileTabs projects={projectList} currentSlug={project.slug} />
 
       <section className="relative isolate overflow-hidden bg-teal-950 py-10 text-white lg:flex lg:h-[430px] lg:items-center">
         {project.cover_image_url && (
@@ -175,7 +139,7 @@ async function ProjectDetailContent({
             className="-z-20 object-cover"
           />
         )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/65 via-black/50 to-black/60" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/65 to-black/75" />
         <div className="mx-auto w-full max-w-6xl px-6">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div
@@ -237,7 +201,8 @@ async function ProjectDetailContent({
 
       <RevealOnScroll>
         <section aria-label="Project information" className="border-b border-slate-200 bg-white shadow-sm">
-        <div className="mx-auto grid max-w-7xl divide-y divide-slate-200 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 divide-y divide-slate-200 lg:grid-cols-4 lg:divide-x lg:divide-y-0 lg:px-8">
+          <div className="order-3 lg:order-1">
           <MetadataItem label="Donor" icon={<CheckCircle2 aria-hidden="true" className="size-4" />}>
             <span className="font-semibold">{project.donor_name || "Not specified"}</span>
             {project.donor_logo_url && (
@@ -251,12 +216,18 @@ async function ProjectDetailContent({
               />
             )}
           </MetadataItem>
+          </div>
+          <div className="order-1 lg:order-2">
           <MetadataItem label="Project period" icon={<CalendarDays aria-hidden="true" className="size-4" />}>
             <span className="font-semibold">{displayDate(project.start_date)} – {displayDate(project.end_date)}</span>
           </MetadataItem>
+          </div>
+          <div className="order-2 lg:order-3">
           <MetadataItem label="Total budget" icon={<Wallet aria-hidden="true" className="size-4" />}>
             <span className="font-semibold">{project.budget || "Not specified"}</span>
           </MetadataItem>
+          </div>
+          <div className="order-4 lg:order-4">
           <MetadataItem label="Project officer" icon={<MapPin aria-hidden="true" className="size-4" />}>
             <p className="font-semibold">{project.officer_name || "Not specified"}</p>
             {project.officer_role && <p className="text-xs text-slate-600">{project.officer_role}</p>}
@@ -271,6 +242,7 @@ async function ProjectDetailContent({
               </a>
             )}
           </MetadataItem>
+          </div>
         </div>
       </section>
       </RevealOnScroll>
@@ -481,11 +453,7 @@ export default function ProjectDetailPage({
 }) {
   return (
     <Suspense
-      fallback={
-        <main className="grid min-h-[65vh] place-items-center bg-slate-50 px-4">
-          <p className="text-sm font-medium text-slate-600">Loading project details…</p>
-        </main>
-      }
+      fallback={<ProjectLoadingScreen />}
     >
       <ProjectDetailContent params={params} />
     </Suspense>
