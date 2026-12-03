@@ -14,6 +14,7 @@ import {
   helplines,
   projectResources,
 } from "@/data/projectData";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata: Metadata = {
   title: "Resources & Helplines",
@@ -25,6 +26,7 @@ export default function ResourcesPage() {
   return (
     <main id="main-content" className="min-h-screen bg-slate-50">
       <DemoNotice />
+      <RevealOnScroll>
       <header className="bg-teal-950 text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-amber-200">
@@ -40,7 +42,9 @@ export default function ResourcesPage() {
           </p>
         </div>
       </header>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         id="guides"
         aria-labelledby="guides-heading"
@@ -61,10 +65,10 @@ export default function ResourcesPage() {
           before enabling downloads.
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {projectResources.map((resource) => (
+          {projectResources.map((resource, index) => (
+            <RevealOnScroll key={resource.id} delay={index * 70}>
             <article
-              key={resource.id}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
             >
               <BookOpenText aria-hidden="true" className="size-6 text-teal-800" />
               <h3 className="mt-4 text-lg font-bold text-slate-950">
@@ -82,10 +86,13 @@ export default function ResourcesPage() {
                 <ExternalLink aria-hidden="true" className="size-4" />
               </a>
             </article>
+            </RevealOnScroll>
           ))}
         </div>
       </section>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         aria-labelledby="health-centres-heading"
         className="bg-white py-12"
@@ -124,7 +131,9 @@ export default function ResourcesPage() {
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         aria-labelledby="helplines-heading"
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
@@ -147,11 +156,11 @@ export default function ResourcesPage() {
           </p>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {helplines.map((helpline) => (
+          {helplines.map((helpline, index) => (
+            <RevealOnScroll key={helpline.number} delay={index * 70}>
             <a
-              key={helpline.number}
               href={helpline.href}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="block h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               <span className="text-sm font-semibold text-slate-600">
                 {helpline.name}
@@ -167,6 +176,7 @@ export default function ResourcesPage() {
                 <Phone aria-hidden="true" className="size-4" />
               </span>
             </a>
+            </RevealOnScroll>
           ))}
         </div>
         <p className="mt-5 text-xs leading-5 text-slate-500">
@@ -174,7 +184,9 @@ export default function ResourcesPage() {
           contact local health or emergency services directly.
         </p>
       </section>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
         <p className="rounded-xl bg-teal-50 p-4 text-sm leading-6 text-teal-950">
           Share an anonymous message using the{" "}
@@ -187,6 +199,7 @@ export default function ResourcesPage() {
           . It is not an emergency service.
         </p>
       </div>
+      </RevealOnScroll>
     </main>
   );
 }

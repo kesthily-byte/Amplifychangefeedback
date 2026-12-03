@@ -15,6 +15,7 @@ import type {
   GalleryItem,
   ProjectActivity,
 } from "@/data/projectData";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 const demoNote =
   "Demonstration content — replace with verified project information before publishing.";
@@ -43,7 +44,7 @@ function ActivityCard({
   onRead: (activity: ProjectActivity) => void;
 }) {
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <CategoryBadge category={activity.category} />
         <span className="text-xs font-semibold text-slate-500">{activity.status}</span>
@@ -214,12 +215,10 @@ export function ActivityUpdates({
         ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((activity) => (
-          <ActivityCard
-            key={activity.id}
-            activity={activity}
-            onRead={setSelected}
-          />
+        {filtered.map((activity, index) => (
+          <RevealOnScroll key={activity.id} delay={index * 70}>
+            <ActivityCard activity={activity} onRead={setSelected} />
+          </RevealOnScroll>
         ))}
         {filtered.length === 0 && (
           <p className="col-span-full rounded-xl bg-white p-6 text-slate-600">
@@ -329,17 +328,17 @@ export function GalleryGrid({
         {visible.map((item) => {
           const index = filtered.findIndex((entry) => entry.id === item.id);
           return (
-            <button
-              key={item.id}
+            <RevealOnScroll key={item.id} delay={index * 70}>
+              <button
               type="button"
               onClick={() => setActiveIndex(index)}
               aria-label={`View photo: ${item.alt}`}
-              className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="group w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
             >
               <span
                 role="img"
                 aria-label={item.alt}
-                className="block aspect-[4/3] bg-slate-200 bg-cover bg-center transition duration-300 group-hover:scale-[1.02]"
+                className="block aspect-[4/3] bg-slate-200 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
                 style={{ backgroundImage: `url("${item.imageUrl}")` }}
               />
               <span className="block p-4">
@@ -351,7 +350,8 @@ export function GalleryGrid({
                   {item.caption}
                 </span>
               </span>
-            </button>
+              </button>
+            </RevealOnScroll>
           );
         })}
       </div>
@@ -479,12 +479,10 @@ export function ActivityExplorer({
         </label>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((activity) => (
-          <ActivityCard
-            key={activity.id}
-            activity={activity}
-            onRead={setSelected}
-          />
+        {filtered.map((activity, index) => (
+          <RevealOnScroll key={activity.id} delay={index * 70}>
+            <ActivityCard activity={activity} onRead={setSelected} />
+          </RevealOnScroll>
         ))}
         {filtered.length === 0 && (
           <p className="rounded-xl bg-white p-6 text-slate-600">

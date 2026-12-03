@@ -37,7 +37,7 @@ export default function ProjectProfileTabs({
                 key={project.id}
                 href={`/projects/${encodeURIComponent(project.slug)}`}
                 aria-current={project.slug === currentSlug ? "page" : undefined}
-                className={`max-w-56 shrink-0 truncate rounded-full px-3 py-2 text-xs font-semibold transition ${
+                className={`max-w-56 shrink-0 truncate rounded-full px-3 py-2 text-xs font-semibold transition-all duration-200 active:scale-95 ${
                   project.slug === currentSlug
                     ? "bg-teal-950 text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-teal-50 hover:text-teal-900"

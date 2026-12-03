@@ -24,6 +24,10 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { notifyFeedbackByEmail } from "@/lib/feedback-notification-client";
+import {
+  SafeguardingContacts,
+  SafeguardingProcedures,
+} from "@/components/SafeguardingInformation";
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -47,14 +51,16 @@ interface FeedbackContextValue {
 type Category =
   | "compliment"
   | "suggestion"
-  | "service_issue"
+  | "issue"
   | "question"
   | "safeguarding";
+type Involves = "staff_or_other" | "executive_director";
 type Assistance = "yes" | "no" | "unsure";
 type SubmissionError = "validation" | "submit";
 
 interface FormValues {
   category: Category | "";
+  involves: Involves | "";
   assistance: Assistance | "";
   feedback: string;
   location: string;
@@ -74,12 +80,11 @@ interface Option {
 const CATEGORIES: Option[] = [
   { value: "compliment", label: "Compliment / What went well" },
   { value: "suggestion", label: "Suggestion / Idea for improvement" },
-  { value: "service_issue", label: "Service or Program Issue" },
+  { value: "issue", label: "Service or Program Issue" },
   { value: "question", label: "Question / Information Request" },
   {
     value: "safeguarding",
-    label:
-      "Urgent Safety or Safeguarding Concern (Abuse, Harassment, or Privacy Breach)",
+    label: "Safeguarding Concern / Misconduct / Abuse",
   },
 ];
 
@@ -146,6 +151,7 @@ const COMMUNITY_OPTIONS: Option[] = [
 
 const INITIAL_VALUES: FormValues = {
   category: "",
+  involves: "",
   assistance: "",
   feedback: "",
   location: "",
@@ -420,14 +426,16 @@ export default function FeedbackModal({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmissionError(null);
-    if (!values.category || (!values.feedback.trim() && !audioBlob) || isRecording) {
+    if (
+      !values.category ||
+      (values.category === "safeguarding" && !values.involves) ||
+      (!values.feedback.trim() && !audioBlob) ||
+      isRecording
+    ) {
       setSubmissionError("validation");
       return;
     }
 
-    const endpoint =
-      process.env.NEXT_PUBLIC_FORM_ENDPOINT ||
-      "https://api.web3forms.com/submit";
     setIsSubmitting(true);
     const controller = new AbortController();
     submissionControllerRef.current = controller;
@@ -454,43 +462,64 @@ export default function FeedbackModal({
         voiceNoteUrl = publicUrlData.publicUrl;
       }
 
-      const payload = {
-        access_key: process.env.NEXT_PUBLIC_WEB3FORMS_KEY || "",
-        subject:
-          values.category === "safeguarding"
-            ? "[URGENT SAFEGUARDING - Lhak-Sam]"
-            : `[Lhak-Sam | AmplifyChange Feedback] ${projectTitle}`,
-        ...(recipientEmail ? { to: recipientEmail } : {}),
-        project: projectTitle,
-        project_slug: projectSlug,
-        category: values.category,
-        assistance: values.assistance,
-        feedback: values.feedback.trim(),
-        location: values.location,
-        age: values.age,
-        gender: values.gender,
-        disability: values.disability,
-        community: values.community,
-        contact: values.contact.trim(),
-        safe_instructions: values.safeInstructions.trim(),
-        voice_note_url: voiceNoteUrl,
-      };
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-      const result = (await response.json()) as {
-        success?: boolean;
-        message?: string;
-      };
-      if (!response.ok || result.success === false) {
-        throw new Error(result.message || "Feedback endpoint rejected submission.");
+      if (values.category === "safeguarding") {
+        await notifyFeedbackByEmail(
+          {
+            project_slug: projectSlug || null,
+            category: values.category,
+            involves: values.involves || null,
+            project_title: projectTitle,
+            assistance: values.assistance || null,
+            feedback: values.feedback.trim() || null,
+            dzongkhag: values.location || null,
+            age: values.age || null,
+            gender: values.gender || null,
+            disability: values.disability || null,
+            community: values.community || null,
+            contact: values.contact.trim() || null,
+            safe_instructions: values.safeInstructions.trim() || null,
+            voice_note_url: voiceNoteUrl,
+          },
+          controller.signal,
+        );
+      } else {
+        const endpoint =
+          process.env.NEXT_PUBLIC_FORM_ENDPOINT ||
+          "https://api.web3forms.com/submit";
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            access_key: process.env.NEXT_PUBLIC_WEB3FORMS_KEY || "",
+            subject: `[Lhak-Sam | AmplifyChange Feedback] ${projectTitle}`,
+            ...(recipientEmail ? { to: recipientEmail } : {}),
+            project: projectTitle,
+            project_slug: projectSlug,
+            category: values.category,
+            feedback: values.feedback.trim(),
+            location: values.location,
+            age: values.age,
+            gender: values.gender,
+            disability: values.disability,
+            community: values.community,
+            contact: values.contact.trim(),
+            safe_instructions: values.safeInstructions.trim(),
+            voice_note_url: voiceNoteUrl,
+          }),
+          signal: controller.signal,
+        });
+        const result = (await response.json()) as {
+          success?: boolean;
+          message?: string;
+        };
+        if (!response.ok || result.success === false) {
+          throw new Error(
+            result.message || "Feedback endpoint rejected submission.",
+          );
+        }
       }
     } catch (deliveryError) {
       if (!controller.signal.aborted) {
@@ -507,29 +536,50 @@ export default function FeedbackModal({
       return;
     }
 
-    const backupSubmission = supabase.from("feedback").insert({
-      project_slug: projectSlug || null,
-      category: values.category,
-      feedback: values.feedback.trim() || null,
-      dzongkhag: values.location || null,
-      contact: values.contact.trim() || null,
-      voice_note_url: voiceNoteUrl,
-    });
+    const boardEscalation =
+      values.category === "safeguarding" &&
+      values.involves === "executive_director";
+    const backupSubmission = boardEscalation
+      ? null
+      : supabase.from("feedback").insert({
+          project_slug: projectSlug || null,
+          category: values.category,
+          feedback: values.feedback.trim() || null,
+          dzongkhag: values.location || null,
+          contact: values.contact.trim() || null,
+          voice_note_url: voiceNoteUrl,
+        });
 
     let backupFailed = false;
     try {
-      const { error: insertError } = await backupSubmission.abortSignal(
-        controller.signal,
-      );
-      if (insertError) throw insertError;
-      notifyFeedbackByEmail({
-        project_slug: projectSlug || null,
-        category: values.category,
-        feedback: values.feedback.trim() || null,
-        dzongkhag: values.location || null,
-        contact: values.contact.trim() || null,
-        voice_note_url: voiceNoteUrl,
-      });
+      if (backupSubmission) {
+        const { error: insertError } = await backupSubmission.abortSignal(
+          controller.signal,
+        );
+        if (insertError) throw insertError;
+        if (!boardEscalation) {
+          void notifyFeedbackByEmail({
+            project_slug: projectSlug || null,
+            category: values.category,
+            involves: null,
+            project_title: projectTitle,
+            feedback: values.feedback.trim() || null,
+            dzongkhag: values.location || null,
+            age: values.age || null,
+            gender: values.gender || null,
+            disability: values.disability || null,
+            community: values.community || null,
+            contact: values.contact.trim() || null,
+            safe_instructions: values.safeInstructions.trim() || null,
+            voice_note_url: voiceNoteUrl,
+          }).catch((notificationError: unknown) => {
+            console.error(
+              "Feedback email notification request failed",
+              notificationError,
+            );
+          });
+        }
+      }
     } catch (backupError) {
       if (!controller.signal.aborted) {
         console.error(
@@ -622,11 +672,12 @@ export default function FeedbackModal({
                   className="text-2xl font-bold tracking-tight text-slate-950"
                   id="feedback-modal-title"
                 >
-                  Your voice matters
+                  Your Voice &amp; Safety Matter
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  Share your feedback safely. Every question is optional unless
-                  marked required.
+                  Share feedback, ask a question, or report a safeguarding
+                  concern safely. Every question is optional unless marked
+                  required.
                 </p>
                 {projectSlug && (
                   <p className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-teal-800">
@@ -654,8 +705,9 @@ export default function FeedbackModal({
 
         {!submitted ? (
           <>
+            <SafeguardingContacts />
             <button
-              className="mb-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+              className="my-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
               onClick={quickExit}
               type="button"
             >
@@ -679,9 +731,14 @@ export default function FeedbackModal({
                 blank. You may also leave contact details blank; if you choose
                 to share them, they will be included in your message and can
                 identify you. Written feedback is stored in Lhak-Sam&apos;s
-                project feedback database. If you record a voice note, it is
-                also sent to the configured email provider. Please avoid names
-                and identifying details unless you want Lhak-Sam&apos;s
+                project feedback database, except reports involving the
+                Executive Director, which are sent directly to the Board
+                Chairperson and not saved to that general database. If you
+                record a voice note, it is stored in Lhak-Sam&apos;s feedback
+                audio storage. A public listening link is sent to the assigned
+                recipient by email; anyone with that link may be able to access
+                the recording.
+                Please avoid names and identifying details unless you want Lhak-Sam&apos;s
                 safeguarding team to investigate a specific incident. If
                 someone walks up behind you, use Quick Exit at the top of the
                 screen.
@@ -710,7 +767,7 @@ export default function FeedbackModal({
                 >
                   <legend className={labelClass}>
                     <span className="mr-2 text-teal-700">02</span>
-                    What type of feedback would you like to share today?
+                    What type of feedback or report would you like to share today?
                     <span className="ml-2 text-xs font-medium uppercase tracking-wide text-[#1F5C8E]">
                       Required
                     </span>
@@ -739,7 +796,12 @@ export default function FeedbackModal({
                             name="category"
                             onChange={() => {
                               updateValue("category", category.value as Category);
-                              if (!urgent) updateValue("assistance", "");
+                              if (!urgent) {
+                                updateValue("assistance", "");
+                                updateValue("involves", "");
+                              } else {
+                                updateValue("involves", "");
+                              }
                             }}
                             type="radio"
                             value={category.value}
@@ -762,6 +824,71 @@ export default function FeedbackModal({
 
                 {values.category === "safeguarding" && (
                   <div className="mt-5 space-y-4 rounded-xl border border-red-200 bg-red-50 p-4 sm:p-5">
+                    <fieldset
+                      aria-required="true"
+                      aria-invalid={
+                        submissionError === "validation" && !values.involves
+                      }
+                      aria-describedby={
+                        submissionError === "validation" && !values.involves
+                          ? "form-error"
+                          : undefined
+                      }
+                    >
+                      <legend className={labelClass}>
+                        02B Who does this safeguarding concern involve?
+                        <span className="ml-2 text-xs font-medium uppercase tracking-wide text-[#1F5C8E]">
+                          Required
+                        </span>
+                      </legend>
+                      <div className="mt-3 space-y-3">
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
+                          <input
+                            type="radio"
+                            name="involves"
+                            value="staff_or_other"
+                            required
+                            checked={values.involves === "staff_or_other"}
+                            onChange={() =>
+                              updateValue("involves", "staff_or_other")
+                            }
+                            className="mt-1 size-4 shrink-0 accent-teal-700"
+                          />
+                          <span>
+                            <span className="block font-medium">
+                              Staff member, volunteer, partner, or community member
+                            </span>
+                            <span className="mt-1 block text-slate-600">
+                              Routes confidentially to Lhak-Sam&apos;s Safety
+                              Officer (Dha Raj Rai).
+                            </span>
+                          </span>
+                        </label>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 has-[:checked]:border-red-600 has-[:checked]:bg-red-50">
+                          <input
+                            type="radio"
+                            name="involves"
+                            value="executive_director"
+                            required
+                            checked={values.involves === "executive_director"}
+                            onChange={() =>
+                              updateValue("involves", "executive_director")
+                            }
+                            className="mt-1 size-4 shrink-0 accent-red-700"
+                          />
+                          <span>
+                            <span className="block font-medium">
+                              The Head of the Organization (Executive Director)
+                            </span>
+                            <span className="mt-1 block text-slate-600">
+                              Routes strictly to the Chairperson of the Board
+                              (Rinchen Lethro). The Executive Director has zero
+                              access to this report.
+                            </span>
+                          </span>
+                        </label>
+                      </div>
+                    </fieldset>
                     <fieldset>
                       <legend className={labelClass}>
                         Does someone need immediate medical or safety assistance?
@@ -994,7 +1121,10 @@ export default function FeedbackModal({
                 <p className={hintClass} id="contact-hint">
                   Leave this blank to avoid sharing contact details. If you
                   want a response, share a safe phone number, WhatsApp, or
-                  email address. Contact details can identify you.
+                  email address. Contact details can identify you. If you
+                  report a safeguarding concern and leave contact details, only
+                  the assigned investigator (Safety Officer Dha Raj Rai or
+                  Board Chairperson Rinchen Lethro) will contact you.
                 </p>
                 <input
                   aria-describedby="contact-hint"
@@ -1041,6 +1171,8 @@ export default function FeedbackModal({
                   </div>
                 )}
               </section>
+
+              <SafeguardingProcedures />
 
               {errorMessage && (
                 <div

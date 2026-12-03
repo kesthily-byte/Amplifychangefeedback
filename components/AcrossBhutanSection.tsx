@@ -83,6 +83,7 @@ export default function AcrossBhutanSection({
   activeDzongkhags: projectDzongkhags = [],
 }: AcrossBhutanSectionProps) {
   const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
 
   const activeNames = useMemo(() => {
     const active = new Set(projectDzongkhags.map(normalizeName));
@@ -93,8 +94,9 @@ export default function AcrossBhutanSection({
     );
   }, [projectDzongkhags]);
 
+  const highlightedName = hoveredName ?? selectedName;
   const inspectedDzongkhag = DZONGKHAGS.find(
-    (dzongkhag) => dzongkhag.name === selectedName,
+    (dzongkhag) => dzongkhag.name === highlightedName,
   );
   const inspectedIsActive = activeNames.some(
     (dzongkhag) => dzongkhag.name === inspectedDzongkhag?.name,
@@ -133,7 +135,7 @@ export default function AcrossBhutanSection({
               const dzongkhag = findDzongkhag(feature.name);
               if (!dzongkhag) return null;
 
-              const isSelected = selectedName === dzongkhag.name;
+              const isSelected = highlightedName === dzongkhag.name;
               const isActive = activeNames.some(
                 (active) => active.name === dzongkhag.name,
               );
@@ -141,7 +143,8 @@ export default function AcrossBhutanSection({
               return (
                 <path
                   aria-label={dzongkhag.name}
-                  className="cursor-pointer transition-colors duration-200 hover:opacity-80"
+                  aria-pressed={selectedName === dzongkhag.name}
+                  className="cursor-pointer transition-[fill,opacity] duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-amber-500"
                   d={getMapPath(feature.coordinates)}
                   fill={
                     isSelected
@@ -152,11 +155,23 @@ export default function AcrossBhutanSection({
                   }
                   fillRule="evenodd"
                   key={feature.name}
+                  onMouseEnter={() => setHoveredName(dzongkhag.name)}
+                  onMouseLeave={() => setHoveredName(null)}
                   onClick={() =>
                     setSelectedName((previous) =>
                       previous === dzongkhag.name ? null : dzongkhag.name,
                     )
                   }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedName((previous) =>
+                        previous === dzongkhag.name ? null : dzongkhag.name,
+                      );
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
                   stroke="#ffffff"
                   strokeLinejoin="round"
                   strokeWidth={1.2}
@@ -209,18 +224,23 @@ export default function AcrossBhutanSection({
         </h3>
         <div className="flex flex-wrap gap-2">
           {activeNames.map((dzongkhag) => {
-            const isSelected = selectedName === dzongkhag.name;
+            const isSelected = highlightedName === dzongkhag.name;
             return (
               <button
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 cursor-pointer active:scale-95 ${
                   isSelected
                     ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
                     : "bg-[#F0F7F9] text-[#0F4C5C] border-[#D5E6EB] hover:bg-[#E1F0F4]"
                 }`}
                 key={dzongkhag.name}
+                onMouseEnter={() => setHoveredName(dzongkhag.name)}
+                onMouseLeave={() => setHoveredName(null)}
                 onClick={() =>
-                  setSelectedName(isSelected ? null : dzongkhag.name)
+                  setSelectedName((previous) =>
+                    previous === dzongkhag.name ? null : dzongkhag.name,
+                  )
                 }
+                aria-pressed={selectedName === dzongkhag.name}
                 type="button"
               >
                 {dzongkhag.name}

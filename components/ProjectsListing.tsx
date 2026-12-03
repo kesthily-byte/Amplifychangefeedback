@@ -118,11 +118,11 @@ export default function ProjectsListing({
                   aria-live="polite"
                 >
                   {visibleProjects.map((project, index) => (
+                    <RevealOnScroll key={project.id} delay={index * 70}>
                     <Link
-                      key={project.id}
                       href={`/projects/${encodeURIComponent(project.slug)}`}
                       prefetch={true}
-                      className={`flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-700 ease-out hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3b24] ${
+                      className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b3b24] ${
                         introFinished
                           ? "translate-y-0 opacity-100"
                           : "translate-y-4 opacity-0"
@@ -137,7 +137,7 @@ export default function ProjectsListing({
                             fill
                             priority={index < 3}
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                            className="object-cover"
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         )}
                         <span className="absolute bottom-3 left-3 rounded-full bg-slate-900/75 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
@@ -196,6 +196,7 @@ export default function ProjectsListing({
                         </div>
                       </div>
                     </Link>
+                    </RevealOnScroll>
                   ))}
                 </div>
               </RevealOnScroll>

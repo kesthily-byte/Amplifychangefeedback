@@ -35,7 +35,7 @@ export default function RevealOnScroll({
   return (
     <div
       ref={elementRef}
-      className={`transition-all duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${
+      className={`transition-all duration-500 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${
         isVisible
           ? "translate-y-0 opacity-100"
           : "translate-y-6 opacity-0"

@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Download,
   Mail,
   MapPin,
   MessageCircleHeart,
@@ -25,6 +24,8 @@ import ProjectGallery from "@/components/ProjectGallery";
 import ProjectLoadingScreen from "@/components/ProjectLoadingScreen";
 import ProjectSectionNav from "@/components/ProjectSectionNav";
 import ProjectProfileTabs from "@/components/ProjectProfileTabs";
+import ProjectReports from "@/components/ProjectReports";
+import ProjectTimelineGraph from "@/components/ProjectTimelineGraph";
 import {
   supabase,
   type Project,
@@ -144,6 +145,11 @@ async function ProjectDetailContent({
   const gallery = (galleryResult.data ?? []) as ProjectGalleryItem[];
   const reports = (reportsResult.data ?? []) as ProjectReport[];
   const progress = Math.min(100, Math.max(0, project.progress_percent ?? 0));
+  const projectIndex = projectList.findIndex((item) => item.slug === project.slug);
+  const nextProject =
+    projectList.length > 1
+      ? projectList[(projectIndex + 1) % projectList.length]
+      : null;
 
   return (
     <FeedbackModalProvider
@@ -183,36 +189,12 @@ async function ProjectDetailContent({
                 </p>
               )}
 
-              <div className="mt-8 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-white/85 sm:text-sm">
-                  <span className="inline-flex items-center gap-2">
-                    <CalendarDays aria-hidden="true" className="size-4" />
-                    {displayDate(project.start_date)}
-                  </span>
-                  <span className="rounded-full bg-rose-600 px-3 py-1.5 font-bold text-white">
-                    {project.current_stage || "In progress"} · {progress}%
-                  </span>
-                  <span>{displayDate(project.end_date)}</span>
-                </div>
-                <div
-                  className="relative mt-4 h-2 rounded-full bg-white/25"
-                  role="progressbar"
-                  aria-label="Project timeline progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={progress}
-                >
-                  <div
-                    className="h-full rounded-full bg-rose-500"
-                    style={{ width: `${progress}%` }}
-                  />
-                  <span
-                    className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rose-500 shadow"
-                    style={{ left: `${progress}%` }}
-                    aria-hidden="true"
-                  />
-                </div>
-              </div>
+              <ProjectTimelineGraph
+                startDate={project.start_date}
+                endDate={project.end_date}
+                currentPhase={project.current_stage}
+                progressPercentage={progress}
+              />
             </div>
 
             {(project.impact_stats ?? []).length > 0 && (
@@ -291,9 +273,9 @@ async function ProjectDetailContent({
             {(project.upcoming_activities ?? []).length > 0 ? (
               <div className="space-y-4">
                 {project.upcoming_activities?.map((item, index) => (
+                  <RevealOnScroll key={`${index}-${item.title}`} delay={index * 80}>
                   <article
-                    key={`${index}-${item.title}`}
-                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                    className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
                   >
                     <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
                       <CalendarDays aria-hidden="true" className="size-3.5" />
@@ -325,6 +307,7 @@ async function ProjectDetailContent({
                       Who can join: {item.audience}
                     </p>
                   </article>
+                  </RevealOnScroll>
                 ))}
               </div>
             ) : (
@@ -366,9 +349,13 @@ async function ProjectDetailContent({
             {(project.objectives ?? []).length > 0 ? (
               <ul className="mt-4 space-y-3">
                 {project.objectives.map((objective, index) => (
-                  <li key={`${index}-${objective}`} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700 shadow-sm">
-                    <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-rose-700" />
-                    {objective}
+                  <li key={`${index}-${objective}`}>
+                    <RevealOnScroll delay={index * 70}>
+                      <div className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+                        <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-rose-700" />
+                        {objective}
+                      </div>
+                    </RevealOnScroll>
                   </li>
                 ))}
               </ul>
@@ -387,10 +374,10 @@ async function ProjectDetailContent({
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {project.activities.map((activity, index) => (
                   <RevealOnScroll key={`${index}-${activity.title}`} delay={(index + 1) * 100}>
-                  <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
                     {activity.image_url ? (
                       <div className="relative aspect-[16/9] bg-slate-100">
-                        <Image src={activity.image_url} alt="" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+                        <Image src={activity.image_url} alt="" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
                       </div>
                     ) : (
                       <div className="h-2 bg-gradient-to-r from-teal-800 to-rose-600" />
@@ -420,45 +407,47 @@ async function ProjectDetailContent({
         <ProjectGallery items={gallery} hasError={Boolean(galleryResult.error)} />
       </RevealOnScroll>
 
-      <RevealOnScroll>
       <section id="reports" aria-labelledby="reports-heading" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-700">Transparency & learning</p>
-          <h2 id="reports-heading" className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Quarterly reports</h2>
-        </div>
-        {reportsResult.error ? (
-          <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Quarterly reports could not be loaded.</p>
-        ) : reports.length ? (
-          <ul className="grid gap-4 md:grid-cols-2">
-            {reports.map((report) => (
-              <li key={report.id} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-700">
-                  <Download aria-hidden="true" className="size-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-bold text-slate-950">{report.title}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{report.quarter_label} · {report.file_size}</p>
-                </div>
-                <a
-                  href={report.file_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  download
-                  className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:border-teal-800 hover:text-teal-900 focus-visible:outline-2 focus-visible:outline-teal-700"
-                >
-                  <Download aria-hidden="true" className="size-4" />
-                  <span className="hidden sm:inline">Download</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-            No quarterly reports have been published yet.
-          </p>
-        )}
+        <RevealOnScroll>
+          <div className="mb-6">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-rose-700">Transparency & learning</p>
+            <h2 id="reports-heading" className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Quarterly reports</h2>
+          </div>
+          {reportsResult.error ? (
+            <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">Quarterly reports could not be loaded.</p>
+          ) : reports.length ? (
+            <ProjectReports reports={reports} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              No quarterly reports have been published yet.
+            </p>
+          )}
+        </RevealOnScroll>
       </section>
-      </RevealOnScroll>
+
+      {nextProject && (
+        <RevealOnScroll>
+          <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+            <Link
+              href={`/projects/${encodeURIComponent(nextProject.slug)}`}
+              className="group flex items-center justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 hover:shadow-md sm:p-7"
+            >
+              <span>
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Next Project →
+                </span>
+                <span className="mt-1 block text-lg font-bold text-slate-950 sm:text-xl">
+                  {nextProject.title}
+                </span>
+              </span>
+              <ArrowRight
+                aria-hidden="true"
+                className="size-5 shrink-0 text-teal-800 transition-transform group-hover:translate-x-1"
+              />
+            </Link>
+          </div>
+        </RevealOnScroll>
+      )}
 
       <FeedbackModalTrigger
         className="fixed bottom-5 right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full bg-rose-700 px-5 py-3 text-sm font-bold text-white shadow-xl shadow-rose-950/25 transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 sm:bottom-7 sm:right-7"

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { ActivityExplorer, DemoNotice } from "@/components/InteractiveSections";
+import RevealOnScroll from "@/components/RevealOnScroll";
 import {
   activityUpdates,
   currentActivities,
@@ -44,6 +45,7 @@ export default function ActivitiesPage() {
   return (
     <main id="main-content" className="min-h-screen bg-slate-50">
       <DemoNotice />
+      <RevealOnScroll>
       <header className="bg-teal-950 text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-amber-200">
@@ -65,7 +67,9 @@ export default function ActivitiesPage() {
           </Link>
         </div>
       </header>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         aria-labelledby="roadmap-heading"
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
@@ -87,8 +91,9 @@ export default function ActivitiesPage() {
             return (
               <li
                 key={phase.id}
-                className="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               >
+                <RevealOnScroll delay={index * 80}>
+                <article className="relative h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-6">
                 <div className="flex items-start gap-4">
                   <span className="grid size-11 shrink-0 place-items-center rounded-full bg-teal-100 font-bold text-teal-950">
                     {String(index + 1).padStart(2, "0")}
@@ -111,12 +116,16 @@ export default function ActivitiesPage() {
                     </p>
                   </div>
                 </div>
+                </article>
+                </RevealOnScroll>
               </li>
             );
           })}
         </ol>
       </section>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         id="progress"
         aria-labelledby="impact-heading"
@@ -135,9 +144,9 @@ export default function ActivitiesPage() {
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {projectMetrics.map((metric, index) => (
+              <RevealOnScroll key={metric.label} delay={index * 70}>
               <article
-                key={metric.label}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
+                className="h-full rounded-2xl border border-slate-200 bg-slate-50 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
               >
                 <p className="text-sm font-semibold text-slate-600">
                   {metric.label}
@@ -163,11 +172,14 @@ export default function ActivitiesPage() {
                   </div>
                 )}
               </article>
+              </RevealOnScroll>
             ))}
           </div>
         </div>
       </section>
+      </RevealOnScroll>
 
+      <RevealOnScroll>
       <section
         aria-labelledby="activity-log-heading"
         className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8"
@@ -189,6 +201,7 @@ export default function ActivitiesPage() {
         </div>
         <ActivityExplorer activities={allActivities} />
       </section>
+      </RevealOnScroll>
     </main>
   );
 }

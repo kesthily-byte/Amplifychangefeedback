@@ -1,4 +1,7 @@
+"use client";
+
 import { BHUTAN_DZONGKHAGS } from "@/lib/supabase";
+import { useState } from "react";
 
 interface BhutanMapProps {
   activeDzongkhags: string[];
@@ -28,10 +31,31 @@ const mapRegions = [
 ];
 
 export default function BhutanMap({ activeDzongkhags }: BhutanMapProps) {
-  const active = BHUTAN_DZONGKHAGS.filter((name) =>
-    activeDzongkhags.includes(name),
-  );
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
+  const highlightedName = hoveredName ?? selectedName;
 
+  function normalizeName(name: string) {
+    return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function canonicalName(name: string) {
+    const normalized =
+      name === "Lhuntse"
+        ? "lhuentse"
+        : name === "Pema Gatshel"
+          ? "pemagatshel"
+          : normalizeName(name);
+    return activeDzongkhags.find((district) => normalizeName(district) === normalized) ?? name;
+  }
+
+  function isActive(name: string) {
+    return activeDzongkhags.some(
+      (district) => canonicalName(name) === district,
+    );
+  }
+
+  const active = BHUTAN_DZONGKHAGS.filter(isActive);
   return (
     <div>
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2 sm:p-4">
@@ -48,28 +72,58 @@ export default function BhutanMap({ activeDzongkhags }: BhutanMapProps) {
             strokeWidth="2"
           />
           {mapRegions.map((region) => {
-            const isActive = activeDzongkhags.includes(region.name);
+            const regionIsActive = isActive(region.name);
+            const name = canonicalName(region.name);
+            const isHighlighted = highlightedName === name;
             return (
-              <g key={region.name} className="cursor-default">
-                <title>{`${region.name}${isActive ? " — active project area" : ""}`}</title>
+              <g
+                key={region.name}
+                className="cursor-pointer"
+                role="button"
+                tabIndex={0}
+                aria-label={region.name}
+                aria-pressed={selectedName === name}
+                onMouseEnter={() => setHoveredName(name)}
+                onMouseLeave={() => setHoveredName(null)}
+                onClick={() =>
+                  setSelectedName((previous) =>
+                    previous === name ? null : name,
+                  )
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedName((previous) =>
+                      previous === name ? null : name,
+                    );
+                  }
+                }}
+              >
+                <title>{`${region.name}${regionIsActive ? " — active project area" : ""}`}</title>
                 <rect
                   x={region.x}
                   y={region.y}
                   width="64"
                   height="51"
                   rx="9"
-                  fill={isActive ? "#e11d48" : "#e2e8f0"}
+                  fill={
+                    isHighlighted
+                      ? "#D97706"
+                      : regionIsActive
+                        ? "#e11d48"
+                        : "#e2e8f0"
+                  }
                   stroke="white"
                   strokeWidth="2"
-                  className="transition-colors"
+                  className="transition-colors duration-200"
                 />
                 <text
                   x={region.x + 32}
                   y={region.y + 29}
                   textAnchor="middle"
                   fontSize={region.name.length > 12 ? "7" : "8"}
-                  fontWeight={isActive ? "700" : "600"}
-                  fill={isActive ? "#fff" : "#475569"}
+                  fontWeight={regionIsActive || isHighlighted ? "700" : "600"}
+                  fill={regionIsActive || isHighlighted ? "#fff" : "#475569"}
                 >
                   {region.name}
                 </text>
@@ -87,9 +141,25 @@ export default function BhutanMap({ activeDzongkhags }: BhutanMapProps) {
             {active.map((name) => (
               <li
                 key={name}
-                className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800"
               >
-                {name}
+                <button
+                  type="button"
+                  aria-pressed={selectedName === name}
+                  onMouseEnter={() => setHoveredName(name)}
+                  onMouseLeave={() => setHoveredName(null)}
+                  onClick={() =>
+                    setSelectedName((previous) =>
+                      previous === name ? null : name,
+                    )
+                  }
+                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                    highlightedName === name
+                      ? "border-amber-700 bg-amber-700 text-white"
+                      : "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                  }`}
+                >
+                  {name}
+                </button>
               </li>
             ))}
           </ul>

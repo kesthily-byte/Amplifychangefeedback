@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Camera, HeartHandshake } from "lucide-react";
 import { DemoNotice, GalleryGrid } from "@/components/InteractiveSections";
 import { galleryItems } from "@/data/projectData";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export const metadata: Metadata = {
   title: "Gallery",
@@ -13,6 +14,7 @@ export default function GalleryPage() {
   return (
     <main id="main-content" className="min-h-screen bg-slate-50">
       <DemoNotice />
+      <RevealOnScroll>
       <header className="bg-teal-950 text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-amber-200">
@@ -28,6 +30,8 @@ export default function GalleryPage() {
           </p>
         </div>
       </header>
+      </RevealOnScroll>
+      <RevealOnScroll>
       <section
         aria-labelledby="gallery-heading"
         className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
@@ -45,6 +49,7 @@ export default function GalleryPage() {
         </h2>
         <GalleryGrid items={galleryItems} />
       </section>
+      </RevealOnScroll>
     </main>
   );
 }

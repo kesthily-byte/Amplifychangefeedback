@@ -24,18 +24,25 @@ import { useSearchParams } from "next/navigation";
 import { useSiteContext } from "@/components/SiteContext";
 import { notifyFeedbackByEmail } from "@/lib/feedback-notification-client";
 import { supabase } from "@/lib/supabase";
+import RevealOnScroll from "@/components/RevealOnScroll";
+import {
+  SafeguardingContacts,
+  SafeguardingProcedures,
+} from "@/components/SafeguardingInformation";
 
 type Category =
   | "compliment"
   | "suggestion"
-  | "service_issue"
+  | "issue"
   | "question"
   | "safeguarding";
+type Involves = "staff_or_other" | "executive_director";
 type Assistance = "yes" | "no" | "unsure";
 type SubmissionError = "validation" | "endpoint" | "submit";
 
 interface FormValues {
   category: Category | "";
+  involves: Involves | "";
   assistance: Assistance | "";
   feedback: string;
   location: string;
@@ -105,24 +112,23 @@ interface Translation {
 }
 
 const translations: Translation = {
-    pageTitle: "Your voice matters",
+    pageTitle: "Your Voice & Safety Matter",
     pageSubtitle:
-      "Share your feedback safely. Every question is optional unless marked required.",
+      "Share feedback, ask a question, or report a safeguarding concern safely. Every question is optional unless marked required.",
     quickExit: "Quick Exit",
     privacyTitle: "Your privacy and safety come first",
     privacyBody:
-      "This form does not ask for your name. The optional location question may identify a small community, and you may leave it blank. You may also leave contact details blank; if you choose to share them, they will be included in your message and can identify you. Written feedback is stored in Lhak-Sam's project feedback database. If you record a voice note, it is also sent to the configured email provider. Please avoid names and identifying details unless you want Lhak-Sam's safeguarding team to investigate a specific incident. If someone walks up behind you, use Quick Exit at the top of the screen.",
-    categoryTitle: "What type of feedback would you like to share today?",
+      "This form does not ask for your name. The optional location question may identify a small community, and you may leave it blank. You may also leave contact details blank; if you choose to share them, they will be included in your message and can identify you. Written feedback is stored in Lhak-Sam's project feedback database, except reports involving the Executive Director, which are sent directly to the Board Chairperson and not saved to that general database. If you record a voice note, it is stored in Lhak-Sam's feedback audio storage. A public listening link is sent to the assigned recipient by email; anyone with that link may be able to access the recording. Please avoid names and identifying details unless you want Lhak-Sam's safeguarding team to investigate a specific incident. If someone walks up behind you, use Quick Exit at the top of the screen.",
+    categoryTitle: "What type of feedback or report would you like to share today?",
     required: "Required",
     categories: [
       { value: "compliment", label: "Compliment / What went well" },
       { value: "suggestion", label: "Suggestion / Idea for improvement" },
-      { value: "service_issue", label: "Service or Program Issue" },
+      { value: "issue", label: "Service or Program Issue" },
       { value: "question", label: "Question / Information Request" },
       {
         value: "safeguarding",
-        label:
-          "Urgent Safety or Safeguarding Concern (Abuse, Harassment, or Privacy Breach)",
+        label: "Safeguarding Concern / Misconduct / Abuse",
       },
     ],
     assistanceTitle:
@@ -213,12 +219,12 @@ const translations: Translation = {
     ],
     contactTitle: "Would you like a reply from our team? (Optional)",
     contactHint:
-      "Leave this blank to avoid sharing contact details. If you want a response, share a safe phone number, WhatsApp, or email address. Contact details can identify you.",
+      "Leave this blank to avoid sharing contact details. If you want a response, share a safe phone number, WhatsApp, or email address. Contact details can identify you. If you report a safeguarding concern and leave contact details, only the assigned investigator (Safety Officer Dha Raj Rai or Board Chairperson Rinchen Lethro) will contact you.",
     safeInstructionsTitle: "Best time or safe way to reach you (Optional)",
     safeInstructionsHint:
       "For example, “WhatsApp message only after 5 PM” or “Do not leave a voicemail”.",
     validationError:
-      "Choose a feedback category and add written feedback or a voice note before submitting.",
+      "Choose a feedback category, answer Question 02B for safeguarding concerns, and add written feedback or a voice note before submitting.",
     endpointError:
       "Voice-note delivery is not configured. Delete the recording and share your feedback in writing, or contact the website administrator.",
     submitError:
@@ -250,7 +256,7 @@ const legacyDzongkhaTranslations: Translation = {
     categories: [
       { value: "compliment", label: "བསྟོད་པ་ / ལེགས་ཤོམ་བྱུང་མི།" },
       { value: "suggestion", label: "ཡར་རྒྱས་གཏང་ནིའི་ བསམ་འཆར།" },
-      { value: "service_issue", label: "ཞབས་ཏོག་དང་ ལས་རིམ་གྱི་དཀའ་ངལ།" },
+      { value: "issue", label: "ཞབས་ཏོག་དང་ ལས་རིམ་གྱི་དཀའ་ངལ།" },
       { value: "question", label: "དྲི་བ་ / བརྡ་དོན་མཁོ་འདོད།" },
       {
         value: "safeguarding",
@@ -363,6 +369,7 @@ void legacyDzongkhaTranslations;
 
 const initialFormValues: FormValues = {
   category: "",
+  involves: "",
   assistance: "",
   feedback: "",
   location: "",
@@ -578,72 +585,87 @@ function FeedbackForm() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmissionError(null);
-    if (!values.category || (!values.feedback.trim() && !audioBlob) || isRecording) {
+    if (
+      !values.category ||
+      (values.category === "safeguarding" && !values.involves) ||
+      (!values.feedback.trim() && !audioBlob) ||
+      isRecording
+    ) {
       setSubmissionError("validation");
       return;
     }
-    const endpoint = process.env.NEXT_PUBLIC_FORM_ENDPOINT;
-    if (audioBlob && !endpoint) {
-      setSubmissionError("endpoint");
-      return;
-    }
-
     setIsSubmitting(true);
     const controller = new AbortController();
     submissionControllerRef.current = controller;
     try {
-      const { error: insertError } = await supabase.from("feedback").insert({
-        project_slug: projectSlug || null,
-        category: values.category,
-        feedback: values.feedback.trim() || null,
-        dzongkhag: values.location || null,
-        contact: values.contact.trim() || null,
-        voice_note_url: null,
-      }).abortSignal(controller.signal);
-      if (insertError) throw insertError;
-
-      notifyFeedbackByEmail({
-        project_slug: projectSlug || null,
-        category: values.category,
-        feedback: values.feedback.trim() || null,
-        dzongkhag: values.location || null,
-        contact: values.contact.trim() || null,
-        voice_note_url: null,
-      });
-
-      let voiceDeliveryFailed = false;
-      if (audioBlob && endpoint) {
-        const formData = new FormData(formRef.current ?? undefined);
-        formData.set(
-          "_subject",
-          values.category === "safeguarding"
-            ? "[URGENT SAFEGUARDING - Lhak-Sam]"
-            : "[Lhak-Sam | AmplifyChange Feedback] New Submission",
-        );
-        formData.set("voice_note", audioBlob, "voice_note.webm");
-        try {
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: { Accept: "application/json" },
-            body: formData,
-            signal: controller.signal,
+      let voiceNoteUrl: string | null = null;
+      if (audioBlob) {
+        const extension =
+          audioBlob.type.includes("mpeg") || audioBlob.type.includes("mp3")
+            ? "mp3"
+            : "webm";
+        const filePath = `${projectSlug || "general"}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from("feedback-audio")
+          .upload(filePath, audioBlob, {
+            contentType: audioBlob.type || `audio/${extension}`,
+            upsert: false,
           });
-          if (!response.ok) throw new Error("Voice-note endpoint rejected submission");
-        } catch (deliveryError) {
-          if (controller.signal.aborted) return;
-          console.error("Voice-note delivery failed after feedback was saved", deliveryError);
-          voiceDeliveryFailed = true;
-        }
+        if (uploadError) throw uploadError;
+
+        const { data: publicUrlData } = supabase.storage
+          .from("feedback-audio")
+          .getPublicUrl(filePath);
+        voiceNoteUrl = publicUrlData.publicUrl;
+      }
+
+      const boardEscalation =
+        values.category === "safeguarding" &&
+        values.involves === "executive_director";
+      if (values.category !== "safeguarding") {
+        const { error: insertError } = await supabase.from("feedback").insert({
+          project_slug: projectSlug || null,
+          category: values.category,
+          feedback: values.feedback.trim() || null,
+          dzongkhag: values.location || null,
+          contact: values.contact.trim() || null,
+          voice_note_url: voiceNoteUrl,
+        }).abortSignal(controller.signal);
+        if (insertError) throw insertError;
+      }
+
+      const notification = notifyFeedbackByEmail({
+        project_slug: projectSlug || null,
+        category: values.category,
+        involves: values.category === "safeguarding" ? values.involves || null : null,
+        feedback: values.feedback.trim() || null,
+        dzongkhag: values.location || null,
+        contact: values.contact.trim() || null,
+        safe_instructions: values.safeInstructions.trim() || null,
+        voice_note_url: voiceNoteUrl,
+      }, controller.signal);
+      if (values.category === "safeguarding") {
+        await notification;
+      } else {
+        void notification.catch((emailError: unknown) => {
+          console.error("Feedback email notification request failed", emailError);
+        });
+      }
+      if (values.category === "safeguarding" && !boardEscalation) {
+        const { error: insertError } = await supabase.from("feedback").insert({
+          project_slug: projectSlug || null,
+          category: values.category,
+          feedback: values.feedback.trim() || null,
+          dzongkhag: values.location || null,
+          contact: values.contact.trim() || null,
+          voice_note_url: voiceNoteUrl,
+        }).abortSignal(controller.signal);
+        if (insertError) throw insertError;
       }
 
       submissionControllerRef.current = null;
       clearFormState();
       setSubmitted(true);
-      if (voiceDeliveryFailed) {
-        setSubmissionNotice(
-          "Your written feedback was saved, but the voice note could not be delivered. Please contact the website administrator if the recording is important.",
-        );
-      }
     } catch (submitError) {
       if (!controller.signal.aborted) {
         console.error("Feedback submission failed", submitError);
@@ -708,6 +730,7 @@ function FeedbackForm() {
       <div className="mx-auto max-w-2xl">
         {!submitted ? (
           <>
+            <RevealOnScroll>
             <header className="px-1 pb-5 pt-7 sm:pt-10">
               <p className="mb-2 inline-flex items-center gap-2 text-sm font-semibold text-teal-800">
                 <ShieldAlert aria-hidden="true" className="size-4" />
@@ -727,7 +750,10 @@ function FeedbackForm() {
                 </Link>
               )}
             </header>
+            <SafeguardingContacts />
+            </RevealOnScroll>
 
+            <RevealOnScroll>
             <aside
               aria-labelledby="privacy-title"
               className="mb-5 rounded-2xl border border-[#2874B2] bg-[#F0F7FC] p-5 text-slate-950 shadow-sm sm:p-6"
@@ -741,7 +767,9 @@ function FeedbackForm() {
               </h2>
               <p className="mt-2 text-sm leading-relaxed">{t.privacyBody}</p>
             </aside>
+            </RevealOnScroll>
 
+            <RevealOnScroll>
             <form
               ref={formRef}
               onSubmit={handleSubmit}
@@ -792,7 +820,12 @@ function FeedbackForm() {
                             aria-label={category.label}
                             onChange={() => {
                               updateValue("category", category.value as Category);
-                              if (!urgent) updateValue("assistance", "");
+                              if (!urgent) {
+                                updateValue("assistance", "");
+                                updateValue("involves", "");
+                              } else {
+                                updateValue("involves", "");
+                              }
                             }}
                             className="mt-1 size-4 shrink-0 accent-teal-700"
                           />
@@ -816,6 +849,71 @@ function FeedbackForm() {
 
                 {values.category === "safeguarding" && (
                   <div className="mt-5 space-y-4 rounded-xl border border-red-200 bg-red-50 p-4 sm:p-5">
+                    <fieldset
+                      aria-required="true"
+                      aria-invalid={
+                        submissionError === "validation" && !values.involves
+                      }
+                      aria-describedby={
+                        submissionError === "validation" && !values.involves
+                          ? "form-error"
+                          : undefined
+                      }
+                    >
+                      <legend className={labelClass}>
+                        02B Who does this safeguarding concern involve?
+                        <span className="ml-2 text-xs font-medium uppercase tracking-wide text-[#1F5C8E]">
+                          {t.required}
+                        </span>
+                      </legend>
+                      <div className="mt-3 space-y-3">
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
+                          <input
+                            type="radio"
+                            name="involves"
+                            value="staff_or_other"
+                            required
+                            checked={values.involves === "staff_or_other"}
+                            onChange={() =>
+                              updateValue("involves", "staff_or_other")
+                            }
+                            className="mt-1 size-4 shrink-0 accent-teal-700"
+                          />
+                          <span>
+                            <span className="block font-medium">
+                              Staff member, volunteer, partner, or community member
+                            </span>
+                            <span className="mt-1 block text-slate-600">
+                              Routes confidentially to Lhak-Sam&apos;s Safety
+                              Officer (Dha Raj Rai).
+                            </span>
+                          </span>
+                        </label>
+                        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 has-[:checked]:border-red-600 has-[:checked]:bg-red-50">
+                          <input
+                            type="radio"
+                            name="involves"
+                            value="executive_director"
+                            required
+                            checked={values.involves === "executive_director"}
+                            onChange={() =>
+                              updateValue("involves", "executive_director")
+                            }
+                            className="mt-1 size-4 shrink-0 accent-red-700"
+                          />
+                          <span>
+                            <span className="block font-medium">
+                              The Head of the Organization (Executive Director)
+                            </span>
+                            <span className="mt-1 block text-slate-600">
+                              Routes strictly to the Chairperson of the Board
+                              (Rinchen Lethro). The Executive Director has zero
+                              access to this report.
+                            </span>
+                          </span>
+                        </label>
+                      </div>
+                    </fieldset>
                     <fieldset>
                       <legend className={labelClass}>{t.assistanceTitle}</legend>
                       {renderRadioOptions("assistance", t.assistanceOptions, values.assistance, (value) =>
@@ -1043,6 +1141,8 @@ function FeedbackForm() {
                 )}
               </section>
 
+              <SafeguardingProcedures />
+
               {errorMessage && (
                 <div
                   id="form-error"
@@ -1066,8 +1166,10 @@ function FeedbackForm() {
                 {isSubmitting ? t.submitting : t.submit}
               </button>
             </form>
+            </RevealOnScroll>
           </>
         ) : (
+          <RevealOnScroll>
           <section className="my-12 rounded-2xl border border-teal-200 bg-white p-7 text-center shadow-sm sm:my-16 sm:p-10">
             <CheckCircle2
               aria-hidden="true"
@@ -1094,6 +1196,7 @@ function FeedbackForm() {
               {t.clearAndExit}
             </button>
           </section>
+          </RevealOnScroll>
         )}
 
       </div>

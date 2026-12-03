@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const SECTIONS = [
@@ -91,14 +90,7 @@ export default function ProjectSectionNav() {
       aria-label="Project sections"
       className="sticky top-0 z-30 mt-6 border-b border-slate-200 bg-white/95 shadow-xs backdrop-blur-md"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Link
-          href="/projects"
-          className="hidden shrink-0 whitespace-nowrap py-3.5 text-xs font-bold text-slate-500 hover:text-slate-900 md:block"
-        >
-          ← All Projects
-        </Link>
-
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {SECTIONS.map(({ id, label }) => (
             <a
@@ -118,7 +110,7 @@ export default function ProjectSectionNav() {
         </div>
 
         <button
-          className="shrink-0 whitespace-nowrap py-3.5 text-xs font-bold text-slate-600 hover:text-rose-700 sm:text-sm"
+          className="shrink-0 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-bold text-slate-600 transition-colors hover:text-rose-700 active:scale-95 sm:text-sm"
           onClick={shareProfile}
           type="button"
         >
@@ -140,6 +132,14 @@ export default function ProjectSectionNav() {
               ? "Could not copy project link."
               : ""}
         </span>
+        {shareStatus === "copied" && (
+          <span
+            role="status"
+            className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white shadow-lg"
+          >
+            Profile link copied
+          </span>
+        )}
       </div>
     </nav>
   );

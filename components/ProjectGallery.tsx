@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ProjectGalleryItem } from "@/lib/supabase";
+import RevealOnScroll from "@/components/RevealOnScroll";
 
 export default function ProjectGallery({
   items,
@@ -78,15 +79,21 @@ export default function ProjectGallery({
             Activity pictures could not be loaded.
           </p>
         ) : items.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6">
+          <div
+            className={`grid gap-3 md:gap-6 ${
+              items.length <= 2
+                ? "max-w-4xl grid-cols-1 sm:grid-cols-2"
+                : "grid-cols-2 md:grid-cols-3"
+            }`}
+          >
             {items.slice(0, 3).map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setGalleryModalIndex(index)}
-                aria-label={`View photo: ${item.caption || "Activity photo"}`}
-                className="group cursor-pointer overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-xs transition hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
-              >
+              <RevealOnScroll key={item.id} delay={index * 80}>
+                <button
+                  type="button"
+                  onClick={() => setGalleryModalIndex(index)}
+                  aria-label={`View photo: ${item.caption || "Activity photo"}`}
+                  className="group w-full cursor-pointer overflow-hidden rounded-2xl border border-slate-200/80 bg-white text-left shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                >
                 <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                   <Image
                     src={item.image_url}
@@ -104,7 +111,8 @@ export default function ProjectGallery({
                     {item.dzongkhag}
                   </span>
                 </div>
-              </button>
+                </button>
+              </RevealOnScroll>
             ))}
           </div>
         ) : (
